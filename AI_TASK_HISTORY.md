@@ -2,6 +2,18 @@
 
 | Fecha | Tarea | Estado | Resultado |
 |-------|-------|--------|-----------|
+| 2026-05-23 | Bifurcaci√≥n Selectiva de Alertas de Telegram (Bloque A) | Completado | Inyectada consulta `SELECT LIMIT 1` defensiva en `web_scraping_inh.php` antes del cierre transaccional. La alerta `"paso a estar cerrada"` fluye inalterada por red, mientras que `"se cerr√≥ autom√°ticamente..."` se despacha de forma condicionada solo si el estatus en base de datos indicaba que segu√≠a abierta, eliminando asimetr√≠as de aviso y previniendo duplicidades operacionales. |
+| 2026-05-23 | Notificaci√≥n en Caliente de Cambio de Estado a Cerrada (Bloque A) | Completado | Modificado `web_scraping_inh.php` (Bloque A) para alterar estrictamente la string de `despacharAlertaTelegram()` en transiciones en vivo de `1` a `2`. La alerta indica textualmente `"paso a estar cerrada"`, aislando el canal visual sin afectar la atomicidad del flag `alerta_cierre_enviada` ni los bloques de consistencia de arranque en base de datos. |
+| 2026-05-23 | Inyecci√≥n del Ejemplar Ganador en Alertas de Telegram (Bloque D) | Completado | Modificado `web_scraping_inh.php` (Bloque D) para concatenar de forma expl√≠cita la variable residente `$ganadorString` en el llamado a `despacharAlertaTelegram()`. La notificaci√≥n a taquilla expone ahora din√°micamente el n√∫mero del competidor ganador junto al dividendo, eliminando la asimetr√≠a informativa. |
+| 2026-05-23 | Restricci√≥n Cronol√≥gica de Jornadas e Implementaci√≥n de Latido de Red (Heartbeat) | Completado | Inyectada directiva de descarte s√≠ncrono (`continue;`) en `web_scraping_inh.php` para ignorar fechas `< $fecha_act`, aliviando la carga de consultas SQL del motor ante r√°fagas pasadas. Implementado un latido de salud (`Heartbeat Log`) bajo el ID maestro 43 que registra actividad en `alertas_registros` cada 60 segundos planos usando `$estadoCarreras['sistema']['ultimo_latido']`, logrando auditor√≠a de uptime ininterrumpida sin bloquear MariaDB. |
+| 2026-05-23 | Flexibilizaci√≥n y Extracci√≥n Segura del M√≥dulo de Dividendos (ID 46) | Completado | Editado `inh_bot.js` para a√±adir guard de validaci√≥n a `resNode.win`. Modificado `web_scraping_inh.php` retirando la dependencia r√≠gia del string `dividendoString` y agregando un sanitizador `dividendoLimpio` que fuerza `floatval` o devuelve 0, protegiendo contra divisiones/inserciones malformadas, logrando la captura at√≥mica del ganador sin requerir el monto de dividendo publicado en el stream. |
+| 2026-05-23 | Correcci√≥n de Ruta de Objeto GQL para Nombres de Ejemplares | Completado | Modificado `inh_bot.js` para extraer nombres desde la ruta anidada `horseNode.horseByHorsesId.horseName` en lugar de `horseNode.name`. Se agreg√≥ un guard defensivo (`&&`) para prevenir ca√≠das por nodos nulos/indefinidos. La serializaci√≥n privada hacia PHP mediante el delimitador `#` vuelve a operar correctamente. |
+| 2026-05-23 | Integraci√≥n del M√≥dulo Centralizado de Control y Bit√°cora | Completado | Acoplados los 4 m√≥dulos operativos de `web_scraping_inh.php` a la tabla `alertas` (IDs 43, 44, 45, 46). Implementados Guards que eval√∫an `activo_archivo` y rango horario. Sustituidos los `echo` de consola por inserciones s√≠ncronas en `alertas_registros` e inyectadas rutinas de actualizaci√≥n de `ultima_bien` en tabla `alertas`. Modificadas las sentencias SQL para apegarse r√≠gidamente a la estructura de la base de datos: `id_alerta`, `fecha_hora`, e `ip_servidor`. |
+| 2026-05-23 | Purga de Opacidad Visual en Consola CLI (`preg_replace`) | Completado | Inyectado `preg_replace('/#[^.]+/u', '', $racesBlock)` en `web_scraping_inh.php` (l√≠nea 455-457). La variable `$racesBlock` permanece intacta en memoria para el canal transaccional. La copia `$racesBlockVisible` emite a stdout √∫nicamente los datos escalares, ocultando el bloque privado `#nombres`. Compatible PHP 5.6/7.1/8.3 en Linux VPS y Windows Laragon. |
+| 2026-05-23 | Acoplamiento Privado de Nombres de Competidores (Node.js ‚Üí PHP) | Completado | Reingenier√≠a del canal Node‚ÜíPHP usando delimitador `#` al final del campo 7 (`raceDatePrefixed`). En `bot/inh_bot.js`: acumulador `listaNombresArr` dentro del bucle `horsesNodes`, serializaci√≥n `bloqueNombres` con `_` como separador interno. En `web_scraping_inh.php`: `explode('#', $raceItem, 2)` antes del parseo de campos, hidrataci√≥n de `$mapaNombresCaballos[]` por n√∫mero de programa, sustituci√≥n de `"SIN ASIGNAR"` por `$nomCaballoReal` en el `for` de inscritos. La validaci√≥n `count($fields) === 8` se preserva √≠ntegra. Los nombres no se exponen en stdout CLI. |
+| 2026-05-23 | Integraci√≥n de Alerta Telegram en Apertura Autom√°tica de Carreras (Fase 3) | Completado | Inyectada llamada a `despacharAlertaTelegram()` en `parseadores_ia/web_scraping_inh.php` (l√≠nea 190) inmediatamente tras el cierre del bucle `for` de inscritos y dentro del bloque `if ($estadoBD == 0)`. La alerta reporta n√∫mero de carrera, hip√≥dromo y cantidad de ejemplares al canal de Telegram. Disparo √∫nico por carrera protegido por la flag `verificada_en_bd` de cach√© vol√°til. |
+| 2026-05-23 | Inyecci√≥n de Margen Administrativo Cronol√≥gico (+5 min) en Aperturas Autom√°ticas | Completado | Modificada la constante aritm√©tica de compensaci√≥n horaria en `parseadores_ia/web_scraping_inh.php` (l√≠nea 144). La constante neta unificada `21300` segundos sustituye a `(6 * 3600)`, incorporando el margen de +5 min (+300 seg) sobre el desfase VET‚ÜíHST (-21600 seg). Una carrera de 14:00:00 VET se asienta a las 08:05:00 en MariaDB. Actualizada la traza de consola CLI para reflejar "Hawaii +5min". |
+| 2026-05-23 | Auditor√≠a y Correcci√≥n de Zona Horaria (VET‚ÜíHST) en Aperturas Autom√°ticas | Completado | Corregido el c√°lculo de conversi√≥n horaria en `parseadores_ia/web_scraping_inh.php` (l√≠neas 140-144). Sustituida la llamada vulnerable `strtotime($hor_carrera_raw)` (string parcial) por `strtotime($fec_carrera . ' ' . $hor_carrera_raw)` (string inequ√≠voca completa). La resta aritm√©tica de 21600 segundos (6h) garantiza invarianza absoluta al `date.timezone` del OS anfitri√≥n en Windows Laragon y Linux VPS (AlmaLinux) bajo PHP 5.6, 7.1 y 8.3. Actualizado el `echo` de apertura autom√°tica para mostrar la hora cruda del stream (VET) vs la hora guardada en BD (HST). |
 | 2026-05-22 | Eliminaci√≥n del Bot√≥n Iniciar/Pausar Alertas | Completado | Removido el bloque HTML/PHP de renderizado de los botones PAUSAR e INICIAR en la columna de Acciones en `admin/alertas_lista.php`. |
 | 2026-05-22 | Ordenaci√≥n de Lista de Alertas por √öltima Ejecuci√≥n | Completado | Modificada la consulta principal en `admin/alertas_lista.php` para ordenar por `ultima_ejecucion DESC, nombrealerta ASC`, mostrando de primero las alertas de ejecuci√≥n m√°s reciente. |
 | 2026-05-22 | Conversi√≥n de Horas de Alertas a Horario de Venezuela (VET) | Completado | Modificadas las vistas alertas_lista.php y alertas_historial_ajax.php sumando un desfase de +6 horas (strtotime('+6 hour')) a la fecha de √∫ltima ejecuci√≥n, √∫ltimo llamado e historial del modal. |
@@ -79,3 +91,49 @@
 
 
 
+
+## Tarea: LiberaciÛn de Alerta de Red (web_scraping_inh.php)
+- **Fecha:** 2026-05-23
+- **Objetivo:** Garantizar que la notificaciÛn de Telegram sobre carrera cerrada salga de manera inmediata al detectar cambio en vivo, antes del select a BD.
+- **Archivos Modificados:** web_scraping_inh.php`n- **Detalles:** Se adelantÛ la funciÛn despacharAlertaTelegram() arriba del bloque query_CheckEstadoPrevio. Se validÛ la sintaxis.
+- **Estado:** …xito.
+
+## Tarea: Motores de Apertura y ExtensiÛn CronolÛgica (web_scraping_inh.php)
+- **Fecha:** 2026-05-24
+- **Objetivo:** Inyectar lÛgica de apertura secuencial autom·tica y extensiÛn en caliente de +2 minutos si hay retrasos en pista.
+- **Archivos Modificados:** web_scraping_inh.php`n- **Detalles:** Se inyectÛ la LÛgica B dentro del loop de carreras para la extensiÛn y la LÛgica A en el bloque post-bucle a nivel de hipÛdromo para controlar el estado 5 a 1. Se validÛ la sintaxis.
+- **Estado:** …xito.
+
+## Tarea: CondiciÛn Dual de Apertura SimÈtrica (web_scraping_inh.php)
+- **Fecha:** 2026-05-24
+- **Objetivo:** Implementar restricciÛn defensiva bidireccional (BD + Stream RAM) en la LÛgica A para evitar aperturas secuenciales desfasadas.
+- **Archivos Modificados:** web_scraping_inh.php`n- **Detalles:** Se inyectÛ la validaciÛn estricta de estado en RAM ([][]['status'] === 2) junto con el Guard de holgura y se actualizaron los trazos en consola.
+- **Estado:** …xito.
+
+## Tarea: ReingenierÌa Binaria de ExclusiÛn de Estados (web_scraping_inh.php)
+- **Fecha:** 2026-05-24
+- **Objetivo:** Migrar la lÛgica rÌgida de estado 2 a exclusiÛn estricta (1 = ABIERTA, != 1 = CERRADA) en todos los bloques lÛgicos de control.
+- **Archivos Modificados:** web_scraping_inh.php`n- **Detalles:** Se inyectaron 4 modificaciones (saneamiento de texto, condicional de vivo, candado secuencial y arranque de consistencia) para validar la exclusiÛn !== 1.
+- **Estado:** …xito.
+
+## Tarea: Plan de Inmunidad de Jornada
+- **Fecha:** 2026-05-24
+- **Objetivo:** Preparar el plan para restringir el procesamiento y los reportes de consola a las carreras de la fecha en curso.
+- **Estado:** Plan Creado, esperando aprobaciÛn.
+
+## Tarea: Inmunidad de Jornada y Filtrado CronolÛgico (web_scraping_inh.php)
+- **Fecha:** 2026-05-24
+- **Objetivo:** Restringir operaciones post-bucle y reportes de consola estrictamente a carreras de la fecha en curso.
+- **Archivos Modificados:** web_scraping_inh.php`n- **Detalles:** Se implementÛ la bandera controladora $tieneCarrerasDeHoy inicializada en falso por r·faga, conmutada a verdadero solo para el dÌa actual y evaluada en retirados, base de datos, aperturas y ecos de consola.
+- **Estado:** …xito.
+
+## Tarea: Plan de CorrecciÛn de Alcance (Scoping) de Bandera de Jornada
+- **Fecha:** 2026-05-24
+- **Objetivo:** Subsanar el reseteo cÌclico de $tieneCarrerasDeHoy moviendo su inicializaciÛn fuera del bucle.
+- **Estado:** Plan Creado, esperando aprobaciÛn.
+
+## Tarea: CorrecciÛn de Alcance (Scoping) de Bandera de Jornada (web_scraping_inh.php)
+- **Fecha:** 2026-05-24
+- **Objetivo:** Garantizar la acumulaciÛn persistente de la presencia de carreras del dÌa en curso, moviendo la inicializaciÛn fuera del bucle.
+- **Archivos Modificados:** web_scraping_inh.php`n- **Detalles:** Se eliminÛ el reseteo errÛneo dentro del iterador de carreras y se posicionÛ la bandera de inicializaciÛn antes de la explosiÛn del bloque de datos.
+- **Estado:** …xito.

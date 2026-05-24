@@ -39,3 +39,29 @@
 | 2026-05-22 | ConversiÃ³n Horaria a Venezuela (VET) | Modificada la visualizaciÃ³n de la fecha absoluta de ejecuciÃ³n y llamado en `admin/alertas_lista.php` e historial en `admin/alertas_historial_ajax.php` para convertirlas de Hawaii (HST) a Venezuela (VET) sumando 6 horas. |
 | 2026-05-22 | OrdenaciÃ³n de Lista de Alertas | Modificada la consulta principal en `admin/alertas_lista.php` para ordenar la lista de alertas por la fecha de Ãºltima ejecuciÃ³n de forma descendente (`ultima_ejecucion DESC`), mostrando las de ejecuciÃ³n mÃ¡s reciente primero. |
 | 2026-05-22 | EliminaciÃ³n de BotÃ³n Iniciar/Pausar Alertas | Removido el bloque HTML/PHP de renderizado del botÃ³n de control de pausa ("INICIAR" / "PAUSAR") en la columna de Acciones de [admin/alertas_lista.php](file:///e:/laragon/www/1parseadores1/admin/alertas_lista.php). |
+
+## [2026-05-23] Liberación de Alerta de Red (web_scraping_inh.php)
+- Se reubicó la llamada a `despacharAlertaTelegram()` para el Aviso 1 (carrera cerrada).
+- Se movió arriba de la consulta a base de datos (`query_CheckEstadoPrevio`) para evitar interrupciones o latencias si la carrera fue cerrada manualmente previamente.
+
+## [2026-05-24] Motores de Apertura y Extensión Cronológica (web_scraping_inh.php)
+- Se implementó el Motor de Extensión en Caliente (Lógica B) que suma +2 min a la hora de cierre de la BD si la carrera sigue abierta en la pista a menos de 2 minutos del cierre programado.
+- Se implementó el Motor de Apertura Secuencial (Lógica A) que gestiona la apertura automática de carreras con un guard de 3 minutos tras el cierre de la anterior.
+
+## [2026-05-24] Condición Dual de Apertura Simétrica (web_scraping_inh.php)
+- Se implementó la restricción defensiva bidireccional en el Motor de Apertura Secuencial Automática.
+- Ahora el sistema valida de manera concurrente el Guard de 3 minutos de BD y que la carrera anterior posea estatus 2 confirmado directamente en la matriz volátil de RAM del stream.
+- Se optimizó el flujo de trazas para reflejar la sincronización de ambas vías.
+
+## [2026-05-24] Reingeniería Binaria de Exclusión de Estados (web_scraping_inh.php)
+- Se implementó un modelo binario de exclusión de estados para cierres, reemplazando la dependencia rígida del estatus 2.
+- Se validó que cualquier estado !== 1 en el stream (sea 0, 2, 3 o indefinido) se procese síncronamente como carrera CERRADA.
+- Se ajustó el motor en vivo, la lógica secuencial (holgura y red) y el chequeo de consistencia de arranque.
+
+## [2026-05-24] Inmunidad de Jornada y Filtrado Cronológico (web_scraping_inh.php)
+- Se inyectó una bandera lógica (\\\) que restringe todo el ecosistema de logs y evaluación síncrona exclusivamente al día en curso.
+- Las trazas CLI y revisiones post-bucle de hipódromos que no corresponden al día actual (ej. carreras pasadas de Valencia) han sido erradicadas y silenciadas para prevenir saturación de la terminal.
+
+## [2026-05-24] Corrección de Alcance (Scoping) de Bandera de Jornada (web_scraping_inh.php)
+- Se reubicó la inicialización de la variable \\\ para evitar su reinicio en ráfagas mixtas.
+- Ahora el sistema consolida correctamente el estado activo de la jornada a nivel del paquete de red, preservando la ejecución del post-bucle y los ecos CLI.
