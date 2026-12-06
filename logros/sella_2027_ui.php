@@ -246,8 +246,8 @@ function sella27_panel(): void
     </div>
 
     <div class="actions">
-        <a class="btn" href="?run=1" onclick="return confirm('¿Ejecutar el scraper ahora? Puede tardar ~1 minuto.');">Ejecutar ahora</a>
-        <a class="btn sec" href="?diag=1">Diagnóstico</a>
+        <a class="btn" href="/logros/logros_sella_2027.php" onclick="return confirm('¿Ejecutar el scraper ahora? Puede tardar ~1 minuto.');">Ejecutar ahora</a>
+        <a class="btn sec" href="/logros/logros_sella_2027.php?diag=1">Diagnóstico</a>
         <a class="btn sec" href="/generador_logros_revision.php">Panel general</a>
     </div>
 
@@ -269,7 +269,7 @@ function sella27_panel(): void
     </div>
 
     <?php if ($bySport === []): ?>
-        <div class="note">No hay juegos guardados todavía. Ejecuta <a href="?run=1">Ejecutar ahora</a> o el runner local de pc01.</div>
+        <div class="note">No hay juegos guardados todavía. Ejecuta <a href="/logros/logros_sella_2027.php">Ejecutar ahora</a> o el runner local de pc01.</div>
     <?php endif; ?>
 
     <?php foreach ($bySport as $code => $sp): ?>

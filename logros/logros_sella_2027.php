@@ -316,10 +316,20 @@ if (isset($_GET['diag']) || (PHP_SAPI === 'cli' && in_array('--diag', $argv ?? [
     exit;
 }
 
-// Panel web por defecto. El scraper solo corre desde CLI o con ?run=1.
-if (PHP_SAPI !== 'cli' && !isset($_GET['run'])) {
+// El archivo visual define esta constante y solo muestra el panel.
+if (defined('SELLA27_PANEL_ONLY')) {
     sella27_panel();
     exit;
+}
+
+// En web, envolver la salida del scraper en una página simple con enlace al panel.
+$sella27_web = PHP_SAPI !== 'cli';
+if ($sella27_web) {
+    echo '<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Sella 2027 · ejecución</title></head><body style="background:#0b1220;color:#e6edf7;font-family:system-ui;padding:14px">';
+    echo '<div style="margin-bottom:10px">Ejecutando Sella 2027... <a style="color:#60a5fa" href="/logros/logros_sella_2027_solo_visual.php">Ver datos guardados</a> · <a style="color:#60a5fa" href="/logros/logros_sella_2027.php?diag=1">Diagnóstico</a></div><pre style="white-space:pre-wrap;font-size:12px;line-height:1.5">';
+    register_shutdown_function(static function (): void {
+        echo '</pre></body></html>';
+    });
 }
 
 $sella27_games = [];
