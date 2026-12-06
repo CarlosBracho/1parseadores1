@@ -724,6 +724,11 @@ unset($it);
     .chip-btn { background: #101a2b; border: 1px solid #1f2d45; color: #8ba0bd; border-radius: 999px; padding: 5px 10px; font-size: 11px; font-weight: 600; cursor: pointer; }
     .chip-btn.active { background: #16233a; color: #e6edf7; border-color: #2c3f5e; }
     .count { color: #8ba0bd; font-size: 11px; margin-left: auto; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 18px 0 10px; border-bottom: 1px solid #1f2d45; }
+    .tab-btn { background: #101a2b; border: 1px solid #1f2d45; border-bottom: 0; color: #8ba0bd; border-radius: 9px 9px 0 0; padding: 9px 14px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .tab-btn:hover { color: #cfe0f7; }
+    .tab-btn.active { background: #121c2e; color: #e6edf7; border-color: #2c3f5e; }
+    .tab-panel[hidden] { display: none; }
     tr.hidden { display: none; }
 </style>
 </head>
@@ -838,6 +843,11 @@ unset($it);
     </table>
     </div>
 
+    <div class="tabs">
+        <button type="button" class="tab-btn active" data-tab="corridas">Últimas 100 corridas (<?= count($runs) ?>)</button>
+        <button type="button" class="tab-btn" data-tab="inventario">Inventario de generadores (<?= count($items) ?>)</button>
+    </div>
+    <div class="tab-panel" id="tab-corridas">
     <h2>Últimas 100 corridas (agrupadas)</h2>
     <div class="scroll" style="max-height:560px; overflow-y:auto;">
     <table>
@@ -864,9 +874,10 @@ unset($it);
         <b>Logros</b> = actualizaciones registradas en <code>p7histolg</code> durante esa corrida; un mismo logro puede aparecer más de una vez si cambió varias veces.
         <b>Quién lo hizo</b> se deduce por el patrón de horario del cron/alerta (la BD no guarda el origen por fila).
     </div>
+    </div><!-- /tab-corridas -->
 
-    <details>
-        <summary>Inventario de generadores (<?= count($items) ?>)</summary>
+    <div class="tab-panel" id="tab-inventario" hidden>
+    <h2>Inventario de generadores (<?= count($items) ?>)</h2>
         <div class="tools">
             <input type="search" id="q" placeholder="Buscar por nombre o fuente…" autocomplete="off">
             <button type="button" class="chip-btn active" data-fuente="">Todas</button>
@@ -909,7 +920,7 @@ unset($it);
             <?php endforeach; ?>
         </table>
         </div>
-    </details>
+    </div><!-- /tab-inventario -->
 
     <div class="note">
         Panel oficial:
@@ -918,6 +929,36 @@ unset($it);
         <a class="open" href="https://ny7.undo.it/parley/adpreportejugadas.php" target="_blank" rel="noopener">reporte de jugadas</a>.
     </div>
 </div>
+<script>
+(function () {
+    var botones = Array.prototype.slice.call(document.querySelectorAll('.tab-btn'));
+    var paneles = Array.prototype.slice.call(document.querySelectorAll('.tab-panel'));
+
+    function activar(id) {
+        botones.forEach(function (b) {
+            b.classList.toggle('active', b.getAttribute('data-tab') === id);
+        });
+        paneles.forEach(function (p) {
+            p.hidden = p.id !== 'tab-' + id;
+        });
+    }
+
+    botones.forEach(function (b) {
+        b.addEventListener('click', function () {
+            var id = b.getAttribute('data-tab');
+            activar(id);
+            if (history.replaceState) {
+                history.replaceState(null, '', '#' + id);
+            } else {
+                location.hash = id;
+            }
+        });
+    });
+
+    var hash = (location.hash || '').replace('#', '');
+    activar(hash === 'inventario' ? 'inventario' : 'corridas');
+})();
+</script>
 <script>
 (function () {
     var q = document.getElementById('q');
