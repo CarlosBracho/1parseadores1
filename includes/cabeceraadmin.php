@@ -217,6 +217,8 @@ function estadoMensaje() {
             <li><a href="../admin/admin_bitacora_lista.php">BITÁCORA</a></li>
 	    <li><a href="../admin/alertas_lista.php">ALERTAS</a></li>
             <?php }?>
+            <li><a href="../parseadores_ia/inh_control.php">INH NACIONALES</a></li>
+            <li><a href="../parseadores_ia/proxies_estado.php">PROXIES 3PROXY</a></li>
 		</ul>
 
     </li>

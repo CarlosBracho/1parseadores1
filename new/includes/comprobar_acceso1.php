@@ -1,4 +1,24 @@
 <?php
+// Compatibilidad de funciones para comprobar_acceso
+if (!function_exists('isAuthorized')) {
+    if (file_exists(__DIR__ . '/funciones.php')) { require_once __DIR__ . '/funciones.php'; }
+    elseif (file_exists(dirname(__DIR__) . '/includes/funciones.php')) { require_once dirname(__DIR__) . '/includes/funciones.php'; }
+}
+if (!function_exists('fechaactualbd')) {
+    if (file_exists(__DIR__ . '/fecha.php')) { require_once __DIR__ . '/fecha.php'; }
+    elseif (file_exists(dirname(__DIR__) . '/includes/fecha.php')) { require_once dirname(__DIR__) . '/includes/fecha.php'; }
+}
+if (!function_exists('isAuthorized')) {
+    function isAuthorized($strUsers, $strGroups, $UserName, $UserGroup) {
+        $isValid = false;
+        if (!empty($UserName)) {
+            $arrUsers = Explode("/", $strUsers);
+            $arrGroups = Explode("/", $strGroups);
+            if (in_array($UserName, $arrUsers) || in_array($UserGroup, $arrGroups)) { $isValid = true; }
+        }
+        return $isValid;
+    }
+}
 $MM_donotCheckaccess = "false";
 if (!((isset($_SESSION['MM_Username']))&&(isAuthorized("", $MM_authorizedUsers, $_SESSION['MM_Username'], $_SESSION['MM_UserGroup'])))) {
     $MM_qsChar = "?";

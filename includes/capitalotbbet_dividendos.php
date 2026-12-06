@@ -6,7 +6,7 @@ if (!isset($_SESSION)){session_start();} require_once('../Connections/conexionba
 $horasistema=horaactual();
 $fech=fechaactualbd();
 
-$query_Recordset111 = sprintf("/* PARSEADORES1 includes\capitalotbbet_dividendos.php - QUERY 1 */ SELECT * 
+$query_Recordset111 = sprintf("SELECT * 
 	FROM 
 	cookies 
 	WHERE
@@ -320,19 +320,25 @@ return array($eje_primero,$div_primero_gan,$div_primero_pla,$div_primero_sho,$ej
 echo $url;
 }	
 
-$query_Recordset1 = sprintf("SELECT * 
-	FROM 
-	hipodromo,
-	carrera 
-	WHERE
-	hipodromo.nom_hipodromo = carrera.nom_hipodromo AND
-	carrera.est_confirmacion = 1 AND
-	carrera.est_carrera = 0 AND 
-	hipodromo.mtp_twinspire=1 AND
-(carrera.confirmandox = 0 OR carrera.confirmandox = 5) AND	
-(hipodromo.bus_resultado_tip = 9 OR hipodromo.bus_resultado_tip = 10 OR hipodromo.bus_resultado_tip = 5 OR hipodromo.bus_resultado_tip = 11 OR hipodromo.bus_resultado_tip = 12) AND
-	carrera.fec_carrera = %s  ORDER BY RAND() LIMIT 10",
-		GetSQLValueString($fech, "date"));  
+$query_Recordset1 = sprintf(
+    "/* capitalotbbet_dividendos.php - QUERY 1 FINAL */ SELECT 
+        ca.*, 
+        hi.nom_hipodromo, 
+        hi.tip_hipodromo, 
+        hi.mtp_twinspire, 
+        hi.bus_resultado_tip,
+        hi.pre_twin
+    FROM carrera ca 
+    INNER JOIN hipodromo hi ON ca.nom_hipodromo = hi.nom_hipodromo 
+    WHERE ca.fec_carrera = %s 
+      AND ca.est_confirmacion = 1 
+      AND ca.est_carrera = 0 
+      AND ca.confirmandox IN (0, 5) 
+      AND hi.bus_resultado_tip IN (5, 9, 10, 11, 12) 
+    ORDER BY RAND() 
+    LIMIT 10",
+    GetSQLValueString($fech, "date")
+);
 $Recordset1 = mysqli_query($conexionbanca, $query_Recordset1) or die(mysqli_error($conexionbanca));
 $row_Recordset1 = mysqli_fetch_assoc($Recordset1);
 $totalRows_Recordset1 = mysqli_num_rows($Recordset1);
@@ -596,7 +602,7 @@ if($procesarjugadas==1 && $row_Recordset1['control_dividendo']>=1){
 if($eje_primero>=1){
 
     $insertSQL = sprintf(
-        "/* PARSEADORES1 includes\capitalotbbet_dividendos.php - QUERY 2 */ INSERT INTO quiencierrayabre 
+        "INSERT INTO quiencierrayabre 
         (codcarrera, 
         fechaquien, 
         que) 
@@ -608,7 +614,7 @@ if($eje_primero>=1){
     $Result1 = mysqli_query($conexionbanca, $insertSQL) or die(mysqli_error($conexionbanca));
 
 
-                                $updateSQL = sprintf("/* PARSEADORES1 includes\capitalotbbet_dividendos.php - QUERY 3 */ UPDATE carrera 
+                                $updateSQL = sprintf("UPDATE carrera 
                                 SET 
                                     confirmandox=%s,
                                     est_confirmacion=%s,

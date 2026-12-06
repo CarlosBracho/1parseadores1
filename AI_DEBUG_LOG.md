@@ -2,6 +2,7 @@
 
 | Fecha/Hora | Problema Detectado | Solución Intentada | Resultado (Éxito/Fallo) | Observaciones/Causa del Error |
 |------------|--------------------|--------------------|-------------------------|-------------------------------|
+| 2026-06-07 19:47 | Omisión de alerta de Telegram en apagado dinámico por fin de jornada | Asignación de $alertaApagarText en condicional de fin de jornada | Éxito | Alerta de fin de jornada hípica despachada correctamente a Telegram. |
 | 2026-05-12 19:12 | `view_file` falló con error de mime type en `abre_conexion.php` | Intentar leer `index.php` para verificar herramienta | Éxito | El error en `abre_conexion.php` pudo ser por caracteres especiales o codificación no soportada por la herramienta en ese momento. |
 | 2026-05-12 19:21 | `replace_file_content` falló por detección de charset en `betbird_ia.php` | Usar `Get-Content` / `Set-Content` de PowerShell con `-Encoding utf8` | Éxito | Se forzó la codificación UTF-8 preservando la integridad del archivo y aplicando los reemplazos. |
 | 2026-05-13 00:04 | Integración de motor CapitalOTB | Sustitución quirúrgica de bloque cURL | Éxito | El flujo de datos se mantiene idéntico, sustituyendo solo la capa de transporte bloqueada. |

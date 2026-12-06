@@ -55,7 +55,7 @@ if ($totalRows_Recordset1>0) {
                 $ejemRetir=$ejemRetir.$ejem."-";
                 if ($estado==0) { // retirar caballo
                     $insertSQL = sprintf(
-                        "/* PARSEADORES1 includes\ret_BuildaBet2.php - QUERY 3 */ INSERT INTO retirados 
+                        "/* PARSEADORES1 includes\ret_BuildaBet2.php - QUERY 3 */ INSERT IGNORE INTO retirados 
 					  			(cod_carrera, num_rcaballo) VALUES (%s, %s)",
                         GetSQLValueString($cod_carrera, "int"),
                         GetSQLValueString($ejem, "int")

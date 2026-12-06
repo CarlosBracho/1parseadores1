@@ -11,7 +11,7 @@ echo '.<br>';
 echo $fechahora.'<br>';
 
 $query_Recordset1_alertas = sprintf(
-        "/* PARSEADORES1 includes\admin_mtp_watchandwager_cierre2.php - QUERY 1 */ SELECT * FROM 
+        "SELECT * FROM 
 alertas
 WHERE  
 idalertas=23",
@@ -41,18 +41,20 @@ idalertas=23",
         echo 'no esta activo el codigo por lo tanto no se ejecutara modifiquelo en alertas para que se pueda ejecutar<br>';}
         if($tiemponorepeticion>$row_Recordset1_alertas['ultima_bien']){}else{
         echo 'no a pasado el tiempo para que se pueda ejecutar de nuevo si desea que se ejecute antes redusca o elimine el tiempo de reposo entre ejecucion en alertas para que se pueda ejecutar<br>';}
+        if($row_Recordset1_alertas['pausa']==0){}else{
+        echo 'la alerta esta EN PAUSA desde el panel (alertas_lista.php) por lo tanto no se ejecutara; use INICIAR para reanudarla<br>';}
         
 
 
 
 
-//hora de inicio y hora de fin y si esta activo
-if($row_Recordset1_alertas['horainicio']<$hora & $row_Recordset1_alertas['horafin']>$hora & $row_Recordset1_alertas['activo_archivo']==0 & $tiemponorepeticion>$row_Recordset1_alertas['ultima_bien']){
+//hora de inicio y hora de fin, si esta activo y si no esta en pausa desde el panel
+if($row_Recordset1_alertas['horainicio']<$hora & $row_Recordset1_alertas['horafin']>$hora & $row_Recordset1_alertas['activo_archivo']==0 & $row_Recordset1_alertas['pausa']==0 & $tiemponorepeticion>$row_Recordset1_alertas['ultima_bien']){
     //echo 'hora de inicio y hora de fin<br>';
 $fech=fechaactualbd();
 $horasistema=horaactual();
 $query_Recordset1 = sprintf(
-    "/* PARSEADORES1 includes\admin_mtp_watchandwager_cierre2.php - QUERY 2 */ SELECT alertas.contadoralerta, carrera.cod_carrera, carrera.nom_hipodromo, hipodromo.nom_hipodromo_hpi, carrera.num_carrera, carrera.hor_carrera, carrera.hor_mtp, carrera.est_carrera, carrera.est_cierre, carrera.supercontrol  
+    "SELECT alertas.contadoralerta, carrera.cod_carrera, carrera.nom_hipodromo, hipodromo.nom_hipodromo_hpi, carrera.num_carrera, carrera.hor_carrera, carrera.hor_mtp, carrera.est_carrera, carrera.est_cierre, carrera.supercontrol  
 	FROM carrera, hipodromo, alertas
 	WHERE
 		carrera.cod_hipodromo=hipodromo.cod_hipodromo AND
@@ -129,7 +131,7 @@ if ($totalRows_Recordset1>0) {
   
     if ($last==0) {
         $updateSQL = sprintf(
-            "/* PARSEADORES1 includes\admin_mtp_watchandwager_cierre2.php - QUERY 3 */ UPDATE alertas SET contadorfallos=1+contadorfallos
+            "UPDATE alertas SET contadorfallos=1+contadorfallos
                               WHERE idalertas=%s",
             GetSQLValueString($row_Recordset1_alertas['Idalertas'], "int")
         );
@@ -153,7 +155,7 @@ if ($totalRows_Recordset1>0) {
         //-214345883
         //al reportar en telegran se reinicia el contador de fallos y cuando se ejecuta todo bien tambien
         $updateSQL = sprintf(
-            "/* PARSEADORES1 includes\admin_mtp_watchandwager_cierre2.php - QUERY 4 */ UPDATE alertas SET contadorfallos=%s
+            "UPDATE alertas SET contadorfallos=%s
                               WHERE idalertas=%s",
             GetSQLValueString(0, "int"),
             GetSQLValueString($row_Recordset1_alertas['Idalertas'], "int")
@@ -169,7 +171,7 @@ if ($totalRows_Recordset1>0) {
 
     if ($last>0) {
         $updateSQL = sprintf(
-            "/* PARSEADORES1 includes\admin_mtp_watchandwager_cierre2.php - QUERY 5 */ UPDATE alertas SET contadorfallos=0, ultima_bien=%s
+            "UPDATE alertas SET contadorfallos=0, ultima_bien=%s
                               WHERE idalertas=%s",
             GetSQLValueString($fechahora, "date"),
             GetSQLValueString($row_Recordset1_alertas['Idalertas'], "int")
@@ -213,7 +215,7 @@ if ($totalRows_Recordset1>0) {
                         </div>
 						<?php
                         $updateSQL = sprintf(
-                                "/* PARSEADORES1 includes\admin_mtp_watchandwager_cierre2.php - QUERY 6 */ UPDATE carrera SET hor_carrera=%s, hor_mtp=%s, est_carrera=%s, est_cierre=%s,  mtp_control=%s 
+                                "UPDATE carrera SET hor_carrera=%s, hor_mtp=%s, est_carrera=%s, est_cierre=%s,  mtp_control=%s 
 										  WHERE cod_carrera=%s",
                                 GetSQLValueString($hor_carrera, "date"),
                                 GetSQLValueString($hor_carrera, "date"),
@@ -246,7 +248,7 @@ if ($totalRows_Recordset1>0) {
                                 echo "<br/>";
                                 echo $row_Recordset1['nom_hipodromo']." | ".$h.":".$m.".".$s." +2<br/>";
                                 $updateSQL = sprintf(
-                                    "/* PARSEADORES1 includes\admin_mtp_watchandwager_cierre2.php - QUERY 7 */ UPDATE carrera SET hor_carrera=%s, hor_mtp=%s 
+                                    "UPDATE carrera SET hor_carrera=%s, hor_mtp=%s 
 											  WHERE cod_carrera=%s",
                                     GetSQLValueString($nuevaHora, "date"),
                                     GetSQLValueString($nuevaHora, "date"),
@@ -265,7 +267,7 @@ if ($totalRows_Recordset1>0) {
             if ($row_Recordset1['est_carrera']==1 && $row_Recordset1['est_cierre']==2 && $control==1 && $row_Recordset1['supercontrol']==1) {
                 $cod_carrera=$row_Recordset1['cod_carrera'];
                 $updateSQL = sprintf(
-                    "/* PARSEADORES1 includes\admin_mtp_watchandwager_cierre2.php - QUERY 8 */ UPDATE carrera SET supercontrol=%s
+                    "UPDATE carrera SET supercontrol=%s
                                                           WHERE cod_carrera=%s",
                     GetSQLValueString(1, "int"),
                     GetSQLValueString($cod_carrera, "int")
@@ -275,7 +277,7 @@ if ($totalRows_Recordset1>0) {
             if ($row_Recordset1['est_carrera']==1 && $row_Recordset1['est_cierre']==2 && $control==1 && $row_Recordset1['supercontrol']==1) {
                 $cod_carrera=$row_Recordset1['cod_carrera'];
                 $updateSQL = sprintf(
-                    "/* PARSEADORES1 includes\admin_mtp_watchandwager_cierre2.php - QUERY 9 */ UPDATE carrera SET supercontrol=%s
+                    "UPDATE carrera SET supercontrol=%s
                                                           WHERE cod_carrera=%s",
                     GetSQLValueString(2, "int"),
                     GetSQLValueString($cod_carrera, "int")
@@ -285,7 +287,7 @@ if ($totalRows_Recordset1>0) {
             if ($row_Recordset1['est_carrera']==1 && $row_Recordset1['est_cierre']==2 && $control==1 && $row_Recordset1['supercontrol']==2) {
                 $cod_carrera=$row_Recordset1['cod_carrera'];
                 $updateSQL = sprintf(
-                    "/* PARSEADORES1 includes\admin_mtp_watchandwager_cierre2.php - QUERY 10 */ UPDATE carrera SET supercontrol=%s
+                    "UPDATE carrera SET supercontrol=%s
                                                           WHERE cod_carrera=%s",
                     GetSQLValueString(3, "int"),
                     GetSQLValueString($cod_carrera, "int")
@@ -300,7 +302,7 @@ if ($totalRows_Recordset1>0) {
                 $cie=1;
                 $mtp=3;
                 $updateSQL = sprintf(
-                    "/* PARSEADORES1 includes\admin_mtp_watchandwager_cierre2.php - QUERY 11 */ UPDATE carrera SET hor_carrera=%s, 
+                    "UPDATE carrera SET hor_carrera=%s, 
                     hor_mtp=%s, 
                     est_carrera=%s, 
                     est_cierre=%s, 
@@ -319,7 +321,7 @@ if ($totalRows_Recordset1>0) {
                 $Result1 = mysqli_query($conexionbanca, $updateSQL) or die(mysqli_error($conexionbanca));
             
                 $insertSQL = sprintf(
-                    "/* PARSEADORES1 includes\admin_mtp_watchandwager_cierre2.php - QUERY 12 */ INSERT INTO quiencierrayabre 
+                    "INSERT INTO quiencierrayabre 
 					(codcarrera, 
 					fechaquien, 
 					que) 

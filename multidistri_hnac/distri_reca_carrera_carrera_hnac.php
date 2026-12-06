@@ -259,21 +259,21 @@ if (($codagencia>0 or $codagencia=="todos") && ($codcarrera>0 or $codcarrera=="t
                 $Recordset8 = mysqli_query($conexionbanca, $query_Recordset8) or die(mysqli_error($conexionbanca));
                 $row_Recordset8 = mysqli_fetch_assoc($Recordset8);
                 $totalRows_Recordset8 = mysqli_num_rows($Recordset8);
-                $caballos{$numCab}=$numCab;
-                if (!isset($apuestas{$numCab})) {
-                    $apuestas{$numCab}=$row_Recordset8['apuestas']*1;
+                $caballos[$numCab]=$numCab;
+                if (!isset($apuestas[$numCab])) {
+                    $apuestas[$numCab]=$row_Recordset8['apuestas']*1;
                 } else {
-                    $apuestas{$numCab}+=$row_Recordset8['apuestas']*1;
+                    $apuestas[$numCab]+=$row_Recordset8['apuestas']*1;
                 }
-                if (!isset($pagado{$numCab})) {
-                    $pagado{$numCab}=($row_Recordset8['tpremios']+$row_Recordset8['tinvalidos'])*1;
+                if (!isset($pagado[$numCab])) {
+                    $pagado[$numCab]=($row_Recordset8['tpremios']+$row_Recordset8['tinvalidos'])*1;
                 } else {
-                    $pagado{$numCab}+=($row_Recordset8['tpremios']+$row_Recordset8['tinvalidos'])*1;
+                    $pagado[$numCab]+=($row_Recordset8['tpremios']+$row_Recordset8['tinvalidos'])*1;
                 }
-                if (!isset($porpagar{$numCab})) {
-                    $porpagar{$numCab}=($row_Recordset8['tpremiosP']+$row_Recordset8['tinvalidosP'])*1;
+                if (!isset($porpagar[$numCab])) {
+                    $porpagar[$numCab]=($row_Recordset8['tpremiosP']+$row_Recordset8['tinvalidosP'])*1;
                 } else {
-                    $porpagar{$numCab}+=($row_Recordset8['tpremiosP']+$row_Recordset8['tinvalidosP'])*1;
+                    $porpagar[$numCab]+=($row_Recordset8['tpremiosP']+$row_Recordset8['tinvalidosP'])*1;
                 }
             }
         } while ($row_Recordset7 = mysqli_fetch_assoc($Recordset7));
@@ -287,14 +287,14 @@ if (($codagencia>0 or $codagencia=="todos") && ($codcarrera>0 or $codcarrera=="t
 				<tr class="brillo" style="border-bottom:1px solid  #D5D5D5; font-size:12px;">
 					<td width="4%" >&nbsp;</td>
 					<td width="10%"  align="right" >#<?php echo $cab; ?></td>
-                    <td width="22%"  align="right"><?php echo number_format($apuestas{$cab}, 2, ",", "."); ?></td>
-					<td width="22%"  align="right"><?php echo number_format($porpagar{$cab}, 2, ",", "."); ?></td>
-					<td width="22%"  align="right"><?php echo number_format($pagado{$cab}, 2, ",", "."); ?></td>
+                    <td width="22%"  align="right"><?php echo number_format($apuestas[$cab], 2, ",", "."); ?></td>
+					<td width="22%"  align="right"><?php echo number_format($porpagar[$cab], 2, ",", "."); ?></td>
+					<td width="22%"  align="right"><?php echo number_format($pagado[$cab], 2, ",", "."); ?></td>
 					<td width="20%" >&nbsp;</td>
 				</tr><?php
-                $totApuesta+=$apuestas{$cab};
-                $totxPagar+=$porpagar{$cab};
-                $totPagado+=$pagado{$cab};
+                $totApuesta+=$apuestas[$cab];
+                $totxPagar+=$porpagar[$cab];
+                $totPagado+=$pagado[$cab];
             }
     $totApuesta+=$exoApuestas;
     $totxPagar+=$exoPorpagar;

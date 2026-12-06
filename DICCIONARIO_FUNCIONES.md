@@ -25,7 +25,7 @@
 | **Navegación Defensiva GQL** | Parseo en Memoria | Itera de forma defensiva sobre la colección GraphQL `allTracks.nodes` e `racesByTracksId.nodes` descartando nodos nulos o de control. |
 | **Formateador Unificado (stdout)** | Formateo de Red | Concatena estados de carreras bajo la sintaxis `r,${raceNumber},${statusId}` delimitados por puntos (`.`) y vaciados en una sola línea continua en `stdout`. |
 | **Extracción trackName** | Lógica GQL | Extrae de manera segura la propiedad string `trackNode.trackName` para identificar la pista del evento hípico. |
-| **despacharAlertaTelegram** | Despachador PHP | Envía alertas a Telegram vía cURL con codificación nativa UTF-8 sin usar `utf8_encode()`, deshabilitando opcionalmente la verificación de certificados SSL para mayor resiliencia. |
+| **despacharAlertaTelegram** | Despachador PHP | Envía alertas a Telegram vía cURL con codificación nativa UTF-8 sin usar `utf8_encode()`, deshabilitando opcionalmente la verificación de certificados SSL y anexando de forma automática el sufijo " V2" al final del mensaje. |
 | **Matriz estadoCarreras** | Memoria Volátil | Array bidimensional en PHP (`$estadoCarreras[$trackName][$raceNumber] = $statusId`) para mantener los estados y efectuar la intercepción diferencial. |
 | **Alerta Cierre Manual (cURL)** | Envío Telegram | Bloque cURL síncrono inyectado en `admin_apertura_cierre.php` que formatea el mensaje de cierre manual del usuario con hora, minutos y segundos exactos mediante `date()`, con límites estrictos de latencia de 3 segundos para el entorno Linux. |
 | **Alerta Cierre Manual HNAC (cURL)** | Envío Telegram | Bloque cURL síncrono inyectado en `admin_apertura_cierre_hnac.php` que formatea el mensaje de cierre manual de carrera nacional del usuario con hora, minutos y segundos exactos mediante `date()`, con límites estrictos de latencia de 3 segundos para el entorno Linux. |
@@ -37,6 +37,12 @@
 | **resultsInhsByRacesId.nodes** | Iteración GQL | Nodo profundo de dividendos oficiales procesado defensivamente en `bot/inh_bot.js` para extraer las posiciones oficiales de llegada. |
 | **ganadoresArr / dividendosArr** | Matrices JS | Vectores de recolección temporal en `bot/inh_bot.js` para retener caballos en `position === 1` y sus dividendos `win` respectivos. |
 | **ganadorString / dividendoString** | Cadenas JS / PHP | Cadenas de texto que consolidan ganadores y dividendos con soporte para empates múltiples y fallback condicional de `0` en ambos lenguajes. |
+| **codCarreraReal** | Variable local PHP | Almacena el ID real de la carrera de base de datos, recuperado de forma anticipada antes de la Fase 3 de auto-verificación para posibilitar el cierre consistente de carreras huérfanas. |
+| **timestampArranqueBot** | Variable cronol�gica global PHP | Registra el timestamp Unix de arranque del orquestador para el c�lculo del margen de gracia. |
+| **notificadoPendientes** | Bandera de control global PHP | Booleano para evitar duplicaciones en la alerta diferida de 2 minutos. |
+| **timestampFinJornada** | Variable cronológica global PHP | Almacena el timestamp Unix exacto en que se detectó la jornada completada para el margen de gracia de 10 minutos. |
+| **detectadaCarreraHoy** | Bandera de control global PHP | Booleano que indica si se ha detectado al menos una carrera programada para el d�a en curso. |
+| **Apagado Autom�tico Diferido** | L�gica de Control | Cortocircuito que eval�a $detectadaCarreraHoy y $timestampArranqueBot para apagar el bot tras 10 minutos de inactividad de carreras del d�a. |
 | **Separador de Tres Puntos (...)** | Tokenización | Delimitador structural de alta resiliencia integrado para segmentar bloques de carrera individuales sin riesgo de colisión. |
 | **date('g:i s') . 's'** | Telemetría | Formateador dinámico nativo de PHP para prefijar el instante exacto de procesamiento del bloque de carrera en consola. |
 | **inicializacionNotificada** | Bandera Global | Control booleano global en `web_scraping_inh.php` para disparar el mensaje de inicialización de red única ("nacionales automaticas activadas") a Telegram. |

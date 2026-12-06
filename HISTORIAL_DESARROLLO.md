@@ -37,6 +37,7 @@
 | 2026-05-22 | CorrecciÃ³n de Modal de Historial en Panel de Alertas | Corregido el botÃ³n "HISTORIAL" en `admin/alertas_lista.php` mediante la inyecciÃ³n de estilos CSS auto-contenidos (bypasseando Bootstrap 2.0.3) y una lÃ³gica de jQuery simplificada que delega y activa la modal de forma nativa sin depender de la librerÃ­a JS de Bootstrap. |
 | 2026-05-22 | Controladores Nativos de Modal, Desbloqueo de Formularios y Trazabilidad | Migrado el visor modal de historial en `admin/alertas_lista.php` a controladores 100% nativos (abrirHistorial, cerrarHistorial y XMLHttpRequest) sin dependencias de jQuery ni Bootstrap JS. Implementado timeout de 5 segundos en `chequearEnvio()` para autodesbloqueo de formularios. Incorporada la visualizaciÃ³n del tiempo transcurrido desde el Ãºltimo llamado y la Ãºltima ejecuciÃ³n usando subconsultas SQL optimizadas en el Recordset 1 y la funciÃ³n helper `tiempoTranscurridoAlerta()`. |
 | 2026-05-22 | ConversiÃ³n Horaria a Venezuela (VET) | Modificada la visualizaciÃ³n de la fecha absoluta de ejecuciÃ³n y llamado en `admin/alertas_lista.php` e historial en `admin/alertas_historial_ajax.php` para convertirlas de Hawaii (HST) a Venezuela (VET) sumando 6 horas. |
+| 2026-06-07 | Alerta Fin Jornada e ID Anticipado | Adelantada la resoluciÃ³n de $codCarreraReal antes de la Fase 3, ajuste de guard de cache a `status` y centralizaciÃ³n de versiÃ³n V2 en Telegram. AÃ±adido el despacho de alerta por Telegram al apagarse por fin de jornada. |
 | 2026-05-22 | OrdenaciÃ³n de Lista de Alertas | Modificada la consulta principal en `admin/alertas_lista.php` para ordenar la lista de alertas por la fecha de Ãºltima ejecuciÃ³n de forma descendente (`ultima_ejecucion DESC`), mostrando las de ejecuciÃ³n mÃ¡s reciente primero. |
 | 2026-05-22 | EliminaciÃ³n de BotÃ³n Iniciar/Pausar Alertas | Removido el bloque HTML/PHP de renderizado del botÃ³n de control de pausa ("INICIAR" / "PAUSAR") en la columna de Acciones de [admin/alertas_lista.php](file:///e:/laragon/www/1parseadores1/admin/alertas_lista.php). |
 
@@ -65,3 +66,21 @@
 ## [2026-05-24] Corrección de Alcance (Scoping) de Bandera de Jornada (web_scraping_inh.php)
 - Se reubicó la inicialización de la variable \\\ para evitar su reinicio en ráfagas mixtas.
 - Ahora el sistema consolida correctamente el estado activo de la jornada a nivel del paquete de red, preservando la ejecución del post-bucle y los ecos CLI.
+
+## [2026-05-24] Refactorización de Pre-carga de Dividendos (web_scraping_inh.php)
+- Se reescribió el guard de validación usando !\ para asegurar su ingreso correcto al detectar un ejemplar ganador.
+- Se habilitó la inserción SQL estricta del 1er lugar, manteniendo bloqueadas inserciones redundantes y destructivas de posiciones secundarias.
+- Se activó la actualización de la cabecera (est_confirmacion_hnac = 2) para el panel de revisión.
+
+## [2026-05-24] Blindaje de Persistencia Multiplataforma (web_scraping_inh.php)
+- Se implementó concurrencia cero global: Uso de \lock()\ para evitar choques de instancias dobles del bot en ambos sistemas operativos (Windows Laragon y Linux AlmaLinux).
+- Se agregó la defensa SQL para repoblación de caché: Al ingresar al bloque ganador, la BD certifica (vía \COUNT(*)\) si el registro oficial ya existe, actualizando la matriz RAM local y evadiendo duplicados en caliente.
+
+## [2026-05-24] Blindaje de Seguridad Física y Arranque (web_scraping_inh.php)
+- Se implementó un guard de ID para la tabla de dividendos (\codCarreraReal > 0\) que bloquea peticiones y recuentos físicos inválidos (huérfanos).
+- Se garantizó la solidez en BD mediante evaluación de tipado estricto (\=== 0\) en el Motor de Dividendos.
+- Se extrajo el bloque de 'Consistencia de Arranque' hacia la sección natural de primera lectura (\else\), destrabando el cerrado en frío de carreras pre-concluidas en pista.
+
+## [2026-05-24] Reparación Estructural y Balanceo Lógico (web_scraping_inh.php)
+- Se removió una llave de cierre anómala en la fase de evaluación de alertas de cierre que ocasionaba un error fatal por \else\ inesperado.
+- Se re-emparejaron los bloques de Consistencia de Arranque, Pre-carga de Dividendos (Evento C) y Evento Dividendo (Evento D) al nodo matriz de verificación de memoria (\isset(\...)\).

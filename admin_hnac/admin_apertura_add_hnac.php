@@ -248,8 +248,8 @@ body {
               <option value="05" <?php if (!(strcmp(05, ""))) {echo "SELECTED";} ?>>05</option>
               <option value="06" <?php if (!(strcmp(06, ""))) {echo "SELECTED";} ?>>06</option>
               <option value="07" <?php if (!(strcmp(07, ""))) {echo "SELECTED";} ?>>07</option>
-              <option value="08" <?php if (!(strcmp(08, ""))) {echo "SELECTED";} ?>>08</option>
-              <option value="09" <?php if (!(strcmp(09, ""))) {echo "SELECTED";} ?>>09</option>
+              <option value="08" <?php if (!(strcmp("08", ""))) {echo "SELECTED";} ?>>08</option>
+              <option value="09" <?php if (!(strcmp("09", ""))) {echo "SELECTED";} ?>>09</option>
               <option value="10" <?php if (!(strcmp(10, ""))) {echo "SELECTED";} ?>>10</option>
               <option value="11" <?php if (!(strcmp(11, ""))) {echo "SELECTED";} ?> selected="selected">11</option>
               <option value="12" <?php if (!(strcmp(12, ""))) {echo "SELECTED";} ?>>12</option>
@@ -263,8 +263,8 @@ body {
                 <option value="05" <?php if (!(strcmp(05, ""))) {echo "SELECTED";} ?>>05</option>
                 <option value="06" <?php if (!(strcmp(06, ""))) {echo "SELECTED";} ?>>06</option>
                 <option value="07" <?php if (!(strcmp(07, ""))) {echo "SELECTED";} ?>>07</option>
-                <option value="08" <?php if (!(strcmp(08, ""))) {echo "SELECTED";} ?>>08</option>
-                <option value="09" <?php if (!(strcmp(09, ""))) {echo "SELECTED";} ?>>09</option>
+                <option value="08" <?php if (!(strcmp("08", ""))) {echo "SELECTED";} ?>>08</option>
+                <option value="09" <?php if (!(strcmp("09", ""))) {echo "SELECTED";} ?>>09</option>
                 <option value="10" <?php if (!(strcmp(10, ""))) {echo "SELECTED";} ?>>10</option>
                 <option value="11" <?php if (!(strcmp(11, ""))) {echo "SELECTED";} ?>>11</option>
                 <option value="12" <?php if (!(strcmp(12, ""))) {echo "SELECTED";} ?>>12</option>

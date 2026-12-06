@@ -208,7 +208,7 @@ echo '</br>';
 if ($totalRows_Recordset1>0) { 
 list($hipodromo, $carrera, $estado, $mtp)=consultaCierrecapitalotbbet($row_Recordset111['cookiefull'],$conexionbanca);
 $last = end($carrera);
-$last = $last/1;
+$last = (int)$last;
 echo "<br/>";echo "<br/>";echo "<br/>";echo "<br/>";
 echo $last;
 echo "<br/>";echo "<br/>";echo "<br/>";echo "<br/>";

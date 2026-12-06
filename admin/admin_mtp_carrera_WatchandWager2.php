@@ -23,18 +23,18 @@ $(document).ready(function() {
 var loadHora = function() {
     $.ajax({    
         type: "GET",
-        url: "../includes/admin_mtp_watchandwager_hora2.php",             
+        url: "../includes/admin_mtp_watchandwager_hora2_proxy.php",             
         dataType: "html",
 		beforeSend: function() {
 			clearTimeout(loadHora);
 		},
         success: function(response) {                    
             $(".divControlHora").html(response);
-            setTimeout(loadHora, 20000); 
+            setTimeout(loadHora, 10000); 
         },
 		error: function(){ 
 			$("#divControlHora").html("<br/><h3>NO HAY RESPUESTA DEL SERVIDOR<h3/><h2>Verifique su conexión a internet<h2/>");
-			setTimeout(loadHora, 20000);
+			setTimeout(loadHora, 10000);
 		}    
 	});
 };
@@ -45,7 +45,7 @@ $(document).ready(function() {
 var loadCierre = function() {
     $.ajax({    
         type: "GET",
-        url: "../includes/admin_mtp_watchandwager_cierre2.php",             
+        url: "../includes/admin_mtp_watchandwager_cierre2_proxy.php",             
         dataType: "html",
 		beforeSend: function() {
 			clearTimeout(loadCierre);

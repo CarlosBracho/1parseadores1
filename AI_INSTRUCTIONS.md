@@ -11,6 +11,7 @@ Este documento recopila las instrucciones operativas y técnicas para cualquier 
 *   **Binario PHP local**: `E:\laragon\bin\php\php-8.3.29-nts-Win32-vs16-x64\php.exe`
 *   **SO Producción**: Linux (VPS AlmaLinux)
 *   **Binario Puppeteer Linux**: `/usr/lib64/chromium-browser/chromium-browser`
+*   **Ciclo de Vida**: Respeta el apagado dinámico por fin de jornada y el apagado en frío con alerta exacta. La consistencia de arranque en frío requiere evaluar la existencia de `'status'` en la caché multidimensional para evitar la paradoja de scope del ID pre-hidratado.
 *   **Aislamiento**: Siempre realiza pruebas e instrumentaciones bajo `pruebas_ia/` utilizando el canal de terminal PowerShell dividido.
 
 ### 2. Estructura y Patrones en Puppeteer (`bot/inh_bot.js`)

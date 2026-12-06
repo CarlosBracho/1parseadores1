@@ -281,12 +281,13 @@ $totalRows_Recordset11 = mysqli_num_rows($Recordset11);
 						
 						
 						
-												$insertSQL = sprintf("/* PARSEADORES1 includes\capital_retirados.php - QUERY 8 */ INSERT INTO retirados 
+												$insertSQL = sprintf("/* PARSEADORES1 includes\capital_retirados.php - QUERY 8 */ INSERT IGNORE INTO retirados 
 										 (quienretiro, cod_carrera, num_rcaballo) VALUES (%s, %s, %s)",
 										 GetSQLValueString('capit', "text"),
 										 GetSQLValueString($cod_carrera, "int"),
 										 GetSQLValueString($ejem, "int"));
 							$Result = mysqli_query($conexionbanca, $insertSQL) or die(mysqli_error($conexionbanca));
+							if (mysqli_affected_rows($conexionbanca) > 0) {
 							
 							$insertSQL = sprintf(
 								"/* PARSEADORES1 includes\capital_retirados.php - QUERY 9 */ INSERT INTO quiencierrayabre 
@@ -303,6 +304,7 @@ $totalRows_Recordset11 = mysqli_num_rows($Recordset11);
 							$tipoProceso=4;
 							$num_caballo=$ejem;
 							include("../includes/procesar_resultados_tickets_ame.php");
+							}
 					   
 
 

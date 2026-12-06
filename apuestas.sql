@@ -1,5 +1,5 @@
 ﻿# Host: 172.233.161.9  (Version 11.8.6-MariaDB-log)
-# Date: 2026-05-24 07:02:55
+# Date: 2026-06-07 11:32:57
 # Generator: MySQL-Front 6.1  (Build 1.26)
 
 
@@ -45,7 +45,7 @@ CREATE TABLE `agencia` (
   UNIQUE KEY `cod_agencia` (`cod_agencia`),
   UNIQUE KEY `nom_agencia` (`nom_agencia`),
   KEY `cod_banca` (`cod_banca`)
-) ENGINE=InnoDB AUTO_INCREMENT=1566 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=1573 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
 
 #
 # Structure for table "agencialoterias"
@@ -106,7 +106,7 @@ CREATE TABLE `alertas` (
   `mensajealerta_error` varchar(255) DEFAULT '0',
   `tiem_sin_ejecucion_permitido` int(4) DEFAULT 500,
   PRIMARY KEY (`Idalertas`)
-) ENGINE=InnoDB AUTO_INCREMENT=43 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=47 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
 
 #
 # Structure for table "alertas_registros"
@@ -122,7 +122,7 @@ CREATE TABLE `alertas_registros` (
   PRIMARY KEY (`id`),
   KEY `idx_id_alerta` (`id_alerta`),
   KEY `idx_fecha_hora` (`fecha_hora`)
-) ENGINE=InnoDB AUTO_INCREMENT=28691 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=359837 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
 
 #
 # Structure for table "ani1_loterias_y_nombres"
@@ -177,7 +177,7 @@ CREATE TABLE `ani4_solteos` (
   PRIMARY KEY (`id_solteo_ani4`),
   KEY `fechahora_solteo_ani4` (`fechahora_solteo_ani4`),
   KEY `idx_fecha_solteo` (`fechahora_solteo_ani4`)
-) ENGINE=InnoDB AUTO_INCREMENT=158266 DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=160698 DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 
 #
 # Structure for table "ani5_jugadas"
@@ -213,7 +213,7 @@ CREATE TABLE `ani5_jugadas` (
   KEY `idx_ticket_busqueda_rapida` (`num_ticket_ani5`,`estadojugada_ani5`),
   KEY `idx_reporte_diario_usuario` (`id_usuario_ani5`,`fechahora_creacion_ani5`,`fechahora_pago_ani5`),
   KEY `idx_opt_ani5_reporte` (`cod_taquilla_ani5`,`fechahora_creacion_ani5`,`linea_ticket_ani5`)
-) ENGINE=InnoDB AUTO_INCREMENT=6324933 DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci
+) ENGINE=InnoDB AUTO_INCREMENT=6414227 DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci
  PARTITION BY RANGE (to_days(`fechahora_creacion_ani5`))
 (PARTITION `p_historico` VALUES LESS THAN (739982) ENGINE = InnoDB,
  PARTITION `p2026_01` VALUES LESS THAN (740013) ENGINE = InnoDB,
@@ -243,7 +243,7 @@ CREATE TABLE `ani6_resultados` (
   KEY `fechahora_aniresultados` (`fechahora_resultado_ani6`),
   KEY `idx_opt_sorteo_fecha` (`id_solteo_ani6`,`fechahora_resultado_ani6`),
   KEY `idx_solteo_resultado` (`id_solteo_ani6`,`fechahora_resultado_ani6`)
-) ENGINE=InnoDB AUTO_INCREMENT=136960 DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=139504 DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 
 #
 # Structure for table "ani7_opc"
@@ -328,7 +328,7 @@ CREATE TABLE `balanceclientes` (
   KEY `cod_taquilla_saldo` (`cod_taquilla`),
   KEY `idx_opt_balance_taq_mon` (`cod_taquilla`,`monedac`,`Idbalancecli`),
   KEY `idx_opt_chat_pago` (`numticket`,`modulo`)
-) ENGINE=InnoDB AUTO_INCREMENT=819549 DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=847559 DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 
 #
 # Structure for table "balanceclientes2"
@@ -403,7 +403,7 @@ CREATE TABLE `banca` (
   `fecha_cierre_hnac` date NOT NULL,
   `acceso_bloq` int(1) NOT NULL DEFAULT 0,
   PRIMARY KEY (`cod_banca`)
-) ENGINE=InnoDB AUTO_INCREMENT=153 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=154 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
 
 #
 # Structure for table "bancaloterias"
@@ -450,7 +450,7 @@ CREATE TABLE `bitacora` (
   `codtaquilla` int(11) DEFAULT 0,
   PRIMARY KEY (`Id`),
   KEY `codtaquilla` (`codtaquilla`)
-) ENGINE=InnoDB AUTO_INCREMENT=240850 DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=244294 DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 
 #
 # Structure for table "bloqueadoloterias"
@@ -579,7 +579,7 @@ CREATE TABLE `carrera` (
   KEY `est_confirmacion` (`est_confirmacion`),
   KEY `nom_hipodromo` (`nom_hipodromo`),
   KEY `idx_opt_carrera_offtrack_filtro` (`fec_carrera`,`est_carrera`,`est_cierre`,`simulcast`,`eje_primero`)
-) ENGINE=InnoDB AUTO_INCREMENT=943313 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=947579 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
 
 #
 # Structure for table "carrera_hnac"
@@ -610,7 +610,7 @@ CREATE TABLE `carrera_hnac` (
   KEY `est_cierre_hnac` (`est_cierre_hnac`),
   KEY `est_confirmacion_hnac` (`est_confirmacion_hnac`),
   KEY `mtp_control_hnac` (`mtp_control_hnac`)
-) ENGINE=InnoDB AUTO_INCREMENT=10138 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=10224 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
 
 #
 # Structure for table "chat2"
@@ -634,7 +634,7 @@ CREATE TABLE `chat2` (
   KEY `from1` (`from1`),
   KEY `to1` (`to1`),
   KEY `id_taquilla` (`id_taquilla`)
-) ENGINE=InnoDB AUTO_INCREMENT=173022 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=174042 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
 
 #
 # Structure for table "chat7"
@@ -654,7 +654,7 @@ CREATE TABLE `chat7` (
   KEY `from1` (`from1`),
   KEY `to1` (`to1`),
   KEY `sentdate` (`sentdate`)
-) ENGINE=InnoDB AUTO_INCREMENT=22541 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=22719 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
 
 #
 # Structure for table "cobranza"
@@ -692,7 +692,7 @@ CREATE TABLE `cobro_hnac` (
   KEY `cod_agencia` (`cod_agencia`),
   KEY `cod_banca` (`cod_banca`),
   KEY `id_usuario` (`id_usuario`)
-) ENGINE=InnoDB AUTO_INCREMENT=23636 DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci ROW_FORMAT=COMPACT;
+) ENGINE=InnoDB AUTO_INCREMENT=24003 DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci ROW_FORMAT=COMPACT;
 
 #
 # Structure for table "control_panel"
@@ -816,7 +816,7 @@ CREATE TABLE `estadisticas` (
   `can_estadisitcas` int(20) NOT NULL,
   `tiempo_estadistica` date NOT NULL,
   PRIMARY KEY (`id_estadistica`)
-) ENGINE=InnoDB AUTO_INCREMENT=10899 DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=11027 DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 
 #
 # Structure for table "exploradorversion"
@@ -827,7 +827,7 @@ CREATE TABLE `exploradorversion` (
   `exploradorversion` varchar(255) DEFAULT NULL,
   PRIMARY KEY (`Id`),
   KEY `exploradorversionTODO` (`exploradorversion`)
-) ENGINE=InnoDB AUTO_INCREMENT=47771 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=48266 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
 
 #
 # Structure for table "factura"
@@ -850,7 +850,7 @@ CREATE TABLE `factura` (
   `ref_factura` int(18) NOT NULL,
   PRIMARY KEY (`id_factura`),
   KEY `idx_opt_factura_usuario` (`id_usuario`,`id_factura`)
-) ENGINE=InnoDB AUTO_INCREMENT=409 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci ROW_FORMAT=COMPACT;
+) ENGINE=InnoDB AUTO_INCREMENT=424 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci ROW_FORMAT=COMPACT;
 
 #
 # Structure for table "factura_detalle"
@@ -1016,7 +1016,7 @@ CREATE TABLE `inscritos` (
   PRIMARY KEY (`cod_inscrito_hnac`),
   KEY `cod_carrera_hnac` (`cod_carrera_hnac`),
   KEY `cod_inscrito_hnac` (`cod_inscrito_hnac`)
-) ENGINE=InnoDB AUTO_INCREMENT=97925 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=98664 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
 
 #
 # Structure for table "iva"
@@ -1040,7 +1040,7 @@ CREATE TABLE `load_average` (
   `load_15_min` decimal(10,2) NOT NULL,
   `fecha_registro` datetime NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=37218 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=60452 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
 
 #
 # Structure for table "loterias"
@@ -1116,7 +1116,7 @@ CREATE TABLE `mensajesyalertas` (
   PRIMARY KEY (`Id_mensajesyalertas`),
   KEY `mostrarhasta` (`mostrarhasta`),
   KEY `idx_opt_msg_tipo_para_fec` (`tipo`,`para`,`mostrarhasta`)
-) ENGINE=InnoDB AUTO_INCREMENT=1309 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=1310 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
 
 #
 # Structure for table "metodo_pago"
@@ -1253,7 +1253,7 @@ CREATE TABLE `p1equipos` (
   KEY `idx_opt_p1_dep_sella` (`deportep1`,`nomsella`),
   KEY `idx_opt_p1_dep_nom` (`deportep1`,`nomequipop1`),
   KEY `idx_opt_p1_cobertura_q10` (`deportep1`,`nomequipop1`,`nom_parley`(255))
-) ENGINE=InnoDB AUTO_INCREMENT=13686 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB AUTO_INCREMENT=13687 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci ROW_FORMAT=DYNAMIC;
 
 #
 # Structure for table "p2juegos"
@@ -1286,7 +1286,7 @@ CREATE TABLE `p2juegos` (
   PRIMARY KEY (`Id_p2juegosp2`),
   KEY `id_iniciop2` (`Id_p2juegosp2`,`iniciodtp2`),
   KEY `iniciop2` (`iniciodtp2`)
-) ENGINE=InnoDB AUTO_INCREMENT=387404 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB AUTO_INCREMENT=388669 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci ROW_FORMAT=DYNAMIC;
 
 #
 # Structure for table "p3logros"
@@ -1307,7 +1307,7 @@ CREATE TABLE `p3logros` (
   PRIMARY KEY (`Id_p3logrosp3`,`logrodtp3`),
   KEY `indexp3time` (`logrodtp3`),
   KEY `idx_opt_p3_juego_eq_tipo` (`idjuegop3`,`equipop3`,`tipojugadap3`)
-) ENGINE=InnoDB AUTO_INCREMENT=4203947 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci ROW_FORMAT=DYNAMIC
+) ENGINE=InnoDB AUTO_INCREMENT=4223266 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci ROW_FORMAT=DYNAMIC
  PARTITION BY RANGE (to_days(`logrodtp3`))
 (PARTITION `p_historico` VALUES LESS THAN (739982) ENGINE = InnoDB,
  PARTITION `p2026_01` VALUES LESS THAN (740013) ENGINE = InnoDB,
@@ -1368,7 +1368,7 @@ CREATE TABLE `p4jugadas` (
   KEY `idx_opt_taquilla_ticket` (`cod_taquillap4`,`nticketp4`),
   KEY `idx_opt_p4_reporte` (`cod_taquillap4`,`jugadadtp4`,`lineatp4`),
   KEY `idx_opt_p4_padre_fecha` (`padrep4`,`jugadadtp4`)
-) ENGINE=InnoDB AUTO_INCREMENT=1268491 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci ROW_FORMAT=DYNAMIC
+) ENGINE=InnoDB AUTO_INCREMENT=1325903 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci ROW_FORMAT=DYNAMIC
  PARTITION BY RANGE (to_days(`jugadadtp4`))
 (PARTITION `p_historico` VALUES LESS THAN (739982) ENGINE = InnoDB,
  PARTITION `p2026_01` VALUES LESS THAN (740013) ENGINE = InnoDB,
@@ -1433,7 +1433,7 @@ CREATE TABLE `p5resultadosj` (
   PRIMARY KEY (`Id_p5resultadosjp5`),
   KEY `iniciodtp5` (`iniciodtp5`),
   KEY `juegop5` (`juegop5`)
-) ENGINE=InnoDB AUTO_INCREMENT=145718 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB AUTO_INCREMENT=146546 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci ROW_FORMAT=DYNAMIC;
 
 #
 # Structure for table "p6logrosind"
@@ -1470,7 +1470,7 @@ CREATE TABLE `p7histolg` (
   `logroactualdtp7` datetime NOT NULL DEFAULT current_timestamp(),
   `actxp7` int(1) DEFAULT NULL,
   PRIMARY KEY (`Id_p7logrosp7`,`logroactualdtp7`)
-) ENGINE=InnoDB AUTO_INCREMENT=16087618 DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci
+) ENGINE=InnoDB AUTO_INCREMENT=16200592 DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci
  PARTITION BY RANGE (to_days(`logroactualdtp7`))
 (PARTITION `p_historico` VALUES LESS THAN (739982) ENGINE = InnoDB,
  PARTITION `p2026_01` VALUES LESS THAN (740013) ENGINE = InnoDB,
@@ -1531,7 +1531,7 @@ CREATE TABLE `precio_fijo_hnac` (
   KEY `cod_carrera_hnac` (`cod_carrera_hnac`),
   KEY `cod_inscrito_hnac` (`cod_inscrito_hnac`),
   KEY `cod_taquilla` (`cod_taquilla`)
-) ENGINE=InnoDB AUTO_INCREMENT=63322 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=65736 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
 
 #
 # Structure for table "producto"
@@ -1561,7 +1561,7 @@ CREATE TABLE `quiencierrayabre` (
   `que` int(11) DEFAULT 0,
   PRIMARY KEY (`Idquiencierrayabre`),
   KEY `CODDATE` (`codcarrera`,`fechaquien`)
-) ENGINE=InnoDB AUTO_INCREMENT=2064326 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=2085910 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
 
 #
 # Structure for table "referidos"
@@ -1589,7 +1589,7 @@ CREATE TABLE `registro_ingreso` (
   `num_veces` int(11) NOT NULL,
   PRIMARY KEY (`id_registro`),
   KEY `idx_opt_regingreso_fec_usu` (`fec_registro`,`id_usuario`)
-) ENGINE=InnoDB AUTO_INCREMENT=18510 DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=19861 DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 
 #
 # Structure for table "registro_tasa"
@@ -1602,7 +1602,7 @@ CREATE TABLE `registro_tasa` (
   `solabss` decimal(10,4) DEFAULT NULL,
   `fecha_tasa` date DEFAULT NULL,
   PRIMARY KEY (`id_tasar`)
-) ENGINE=InnoDB AUTO_INCREMENT=865 DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=882 DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 
 #
 # Structure for table "reimpresion"
@@ -1618,7 +1618,7 @@ CREATE TABLE `reimpresion` (
   KEY `id_usuario` (`id_usuario`),
   KEY `fec_reimpresion` (`fec_reimpresion`),
   KEY `tip_programa` (`tip_programa`)
-) ENGINE=InnoDB AUTO_INCREMENT=154018 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=155281 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
 
 #
 # Structure for table "resultados_hnac"
@@ -1638,7 +1638,7 @@ CREATE TABLE `resultados_hnac` (
   KEY `fec_resultado_hnac` (`fec_resultado_hnac`),
   KEY `cod_tventa_hnac` (`cod_tventa_hnac`),
   KEY `cod_taquilla` (`cod_taquilla`)
-) ENGINE=InnoDB AUTO_INCREMENT=24899 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=24900 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
 
 #
 # Structure for table "resultados_lot"
@@ -1678,7 +1678,7 @@ CREATE TABLE `resultados_oficiales_hnac` (
   KEY `fec_resultado_hnac` (`fec_resultado_hnac`),
   KEY `cod_carrera_hnac` (`cod_carrera_hnac`),
   KEY `num_caballo_hnac` (`num_caballo_hnac`)
-) ENGINE=InnoDB AUTO_INCREMENT=20267 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci ROW_FORMAT=COMPACT;
+) ENGINE=InnoDB AUTO_INCREMENT=20319 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci ROW_FORMAT=COMPACT;
 
 #
 # Structure for table "retirados"
@@ -1694,7 +1694,7 @@ CREATE TABLE `retirados` (
   KEY `cod_carrera` (`cod_carrera`),
   KEY `num_rcaballo` (`num_rcaballo`),
   KEY `fec_retirado` (`fec_retirado`)
-) ENGINE=InnoDB AUTO_INCREMENT=509427 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=511980 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
 
 #
 # Structure for table "signos"
@@ -1787,7 +1787,7 @@ CREATE TABLE `taquilla` (
   KEY `cod_banca` (`cod_agencia`),
   KEY `nom_taquilla` (`nom_taquilla`),
   KEY `tipotaquilla` (`tipotaquilla`)
-) ENGINE=InnoDB AUTO_INCREMENT=8261 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=8342 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
 
 #
 # Structure for table "taquilla_opc_ame"
@@ -1873,7 +1873,7 @@ CREATE TABLE `taquilla_opc_ame` (
   `opc_ame4` int(11) DEFAULT NULL,
   PRIMARY KEY (`cod_taopcame`),
   KEY `cod_taquilla` (`cod_taquilla`)
-) ENGINE=InnoDB AUTO_INCREMENT=7249 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='FComment';
+) ENGINE=InnoDB AUTO_INCREMENT=7326 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='FComment';
 
 #
 # Structure for table "taquilla_opc_ani"
@@ -1900,7 +1900,7 @@ CREATE TABLE `taquilla_opc_ani` (
   `ticket_nuevo` int(1) NOT NULL DEFAULT 0,
   PRIMARY KEY (`cod_taqopcani`),
   KEY `cod_taquilla_ani_opc` (`cod_taquilla`)
-) ENGINE=InnoDB AUTO_INCREMENT=1014 DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=1018 DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 
 #
 # Structure for table "taquilla_opc_hnac"
@@ -2211,7 +2211,7 @@ CREATE TABLE `taquilla_opc_hnac` (
   `cuadre_opc_hnac` varchar(250) DEFAULT NULL,
   PRIMARY KEY (`cod_taopc_hnac`),
   KEY `cod_taquilla` (`cod_taquilla`)
-) ENGINE=InnoDB AUTO_INCREMENT=3395 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=3461 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
 
 #
 # Structure for table "taquilla_opc_lot"
@@ -2333,7 +2333,7 @@ CREATE TABLE `taquilla_opc_parley` (
   `eli_cod_parley` int(1) NOT NULL DEFAULT 1,
   PRIMARY KEY (`cod_taopcparley`),
   KEY `cod_taquilla` (`cod_taquilla`)
-) ENGINE=InnoDB AUTO_INCREMENT=1432 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB AUTO_INCREMENT=1443 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci ROW_FORMAT=DYNAMIC;
 
 #
 # Structure for table "tasadecambio"
@@ -2437,7 +2437,7 @@ CREATE TABLE `usuario` (
   KEY `tip_usuario` (`tip_usuario`),
   KEY `pas_usuario` (`pas_usuario`),
   KEY `idx_opt_usu_taq_tip_nom` (`cod_taquilla`,`tip_usuario`,`nom_usuario`)
-) ENGINE=InnoDB AUTO_INCREMENT=10423 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=10516 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
 
 #
 # Structure for table "usuario_taquilla"
@@ -2518,7 +2518,7 @@ CREATE TABLE `venta` (
   KEY `usuario_fecha_carrera` (`id_usuario`,`fec_venta`,`cod_carrera`),
   KEY `idx_opt_venta_usu_fec` (`id_usuario`,`fec_venta`,`cod_taquilla`,`num_ticket`),
   KEY `idx_opt_venta_taq_fec` (`cod_taquilla`,`fec_venta`,`num_ticket`)
-) ENGINE=InnoDB AUTO_INCREMENT=50397065 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci
+) ENGINE=InnoDB AUTO_INCREMENT=50813345 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci
  PARTITION BY RANGE  COLUMNS(`fec_venta`)
 (PARTITION `p_historico` VALUES LESS THAN ('2026-01-01') ENGINE = InnoDB,
  PARTITION `p2026_01` VALUES LESS THAN ('2026-02-01') ENGINE = InnoDB,
@@ -2578,7 +2578,7 @@ CREATE TABLE `venta_hnac` (
   KEY `ser_venta_hnac` (`ser_venta_hnac`),
   KEY `est_calculo_hnac` (`est_calculo_hnac`),
   KEY `id_us_fe_fe` (`id_usuario`,`fec_venta_hnac`,`fec_pago_hnac`)
-) ENGINE=InnoDB AUTO_INCREMENT=3358964 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci
+) ENGINE=InnoDB AUTO_INCREMENT=3380824 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci
  PARTITION BY RANGE  COLUMNS(`fec_venta_hnac`)
 (PARTITION `p_historico` VALUES LESS THAN ('2026-01-01') ENGINE = InnoDB,
  PARTITION `p2026_01` VALUES LESS THAN ('2026-02-01') ENGINE = InnoDB,

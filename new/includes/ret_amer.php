@@ -52,7 +52,7 @@ if ($hipoCar[0]!="") {
                         $ret=RetiradosSimple($cod_carrera, $ej);
                         if ($ret==0) {
                             $insertSQL = sprintf(
-                                "/* PARSEADORES1 new\includes\ret_amer.php - QUERY 2 */ INSERT INTO retirados 
+                                "/* PARSEADORES1 new\includes\ret_amer.php - QUERY 2 */ INSERT IGNORE INTO retirados 
 							  			(cod_carrera, num_rcaballo) VALUES (%s, %s)",
                                 GetSQLValueString($cod_carrera, "int"),
                                 GetSQLValueString($ej, "int")
@@ -66,7 +66,7 @@ if ($hipoCar[0]!="") {
                     $aRetirar=$caballo[$f];
                     if ($ret==0) {
                         $insertSQL2 = sprintf(
-                            "/* PARSEADORES1 new\includes\ret_amer.php - QUERY 3 */ INSERT INTO retirados 
+                            "/* PARSEADORES1 new\includes\ret_amer.php - QUERY 3 */ INSERT IGNORE INTO retirados 
 					  			(cod_carrera, num_rcaballo) VALUES (%s, %s)",
                             GetSQLValueString($cod_carrera, "int"),
                             GetSQLValueString($aRetirar, "int")

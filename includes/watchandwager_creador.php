@@ -7,15 +7,9 @@
 error_reporting(E_ALL);
 ini_set('display_errors', '1');
 require_once('../Connections/conexionbanca.php');
+require_once(__DIR__ . DIRECTORY_SEPARATOR . 'watchandwager_http.php');
 
-// Configuración de contexto para peticiones HTTP
-$opts = [
-    "http" => [
-        "method" => "GET",
-        "header" => "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36\r\n"
-    ]
-];
-$context = stream_context_create($opts);
+set_time_limit(0);
 
 $hoy = fechaactualbd();
 $hora_actual = horaactual();
@@ -121,6 +115,7 @@ $insert_ejecucion = sprintf(
 mysqli_query($conexionbanca, $insert_ejecucion) or die(mysqli_error($conexionbanca));
 
         // 2. FILTRADO DE HIPÓDROMOS HABILITADOS
+        $wwConfig = ww_config();
         $query_hipo = "/* WatchandWager Creador / watchandwager_creador.php */ SELECT cod_hipodromo, nom_hipodromo, nom_hipodromo_hpi FROM hipodromo WHERE mtp_WatchandWager = 1";
         $res_hipo = mysqli_query($conexionbanca, $query_hipo) or die(mysqli_error($conexionbanca));
         
@@ -134,8 +129,14 @@ mysqli_query($conexionbanca, $insert_ejecucion) or die(mysqli_error($conexionban
 
         // 3. CONSUMO DE API PRINCIPAL (CARDS)
         $cardsUrl = 'https://www.watchandwager.com/data/cards';
-        $cardsJson = file_get_contents($cardsUrl, false, $context); // Eliminado @ para ver errores
-        
+        $cardsFetch = ww_get_json($cardsUrl, [
+            'expected_key' => 'card_list',
+            'caller'       => 'watchandwager_creador.php',
+        ]);
+        $cardsJson = $cardsFetch['ok'] ? $cardsFetch['raw'] : null;
+
+        echo "Fuente cards: {$cardsFetch['source']} | age={$cardsFetch['age']}s | bytes={$cardsFetch['bytes']}<br>";
+
         if ($cardsJson) {
             $cardsData = json_decode($cardsJson, true);
             $cardList = $cardsData['card_list'] ?? [];
@@ -157,8 +158,18 @@ mysqli_query($conexionbanca, $insert_ejecucion) or die(mysqli_error($conexionban
 
                     // Consultar detalle para obtener runners (conteo único) y simulcast
                     $detailUrl = "https://www.watchandwager.com/cards/{$cardId}?results=true";
-                    $detailJson = file_get_contents($detailUrl, false, $context); // Eliminado @
-                    
+                    // Cerca del post time se refresca cada 2 min; lejos, cada 15 min.
+                    $cardMtp = (int)($card['mtp'] ?? 99);
+                    $detailTtl = $cardMtp <= 25
+                        ? (int)($wwConfig['cache']['ttl_detail_near'] ?? 120)
+                        : (int)($wwConfig['cache']['ttl_detail_far'] ?? 900);
+                    $detailFetch = ww_get_json($detailUrl, [
+                        'expected_key' => 'racecard',
+                        'ttl'          => $detailTtl,
+                        'caller'       => 'watchandwager_creador.php',
+                    ]);
+                    $detailJson = $detailFetch['ok'] ? $detailFetch['raw'] : null;
+
                     if ($detailJson) {
                         $detailData = json_decode($detailJson, true);
                         $races = $detailData['racecard']['races'] ?? [];
@@ -236,6 +247,6 @@ mysqli_query($conexionbanca, $insert_ejecucion) or die(mysqli_error($conexionban
                 }
             }
         } else {
-            echo "Error al conectar con la API de WatchandWager.<br>";
+            echo "Error al conectar con la API de WatchandWager: {$cardsFetch['error']}.<br>";
         }
 ?>

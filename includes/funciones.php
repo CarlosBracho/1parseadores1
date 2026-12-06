@@ -29,12 +29,15 @@ if (!function_exists("GetSQLValueString")) {
         }
         return $isValid;
     }
-} function mysqli_result($res, $row, $field=0)
+} if (!function_exists('mysqli_result')) {
+function mysqli_result($res, $row, $field=0)
 {
     $res->data_seek($row);
     $datarow = $res->fetch_array();
     return $datarow[$field];
-}function piedepagina()
+}
+}
+function piedepagina()
 {
     global $conexionbanca;
     $query_Recordset4 = "/* PARSEADORES1 includes\funciones.php - QUERY 1 */ SELECT * FROM mensaje WHERE cod_mensaje = 1";

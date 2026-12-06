@@ -317,7 +317,7 @@ $totalRows_Recordset1ret = mysqli_num_rows($Recordset1ret);
 
 if ($totalRows_Recordset1ret==0) {
 $insertSQL = sprintf(
-    "/* PARSEADORES1 includes\offtrack_creador.php - QUERY 12 */ INSERT INTO retirados 
+    "/* PARSEADORES1 includes\offtrack_creador.php - QUERY 12 */ INSERT IGNORE INTO retirados 
               (cod_carrera, quienretiro, num_rcaballo) VALUES (%s, %s, %s)",
     GetSQLValueString($row_Recordset1['cod_carrera'], "int"),
     GetSQLValueString('offtrack', "text"),

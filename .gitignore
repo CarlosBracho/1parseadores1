@@ -21,6 +21,25 @@ capitalcookie.txt
 twinspirecookie*.txt
 token_store.txt
 
+# Sella 2027: configuracion, perfil y sesion local
+logros/sella_2027_config.local.php
+logros/sella_2027_cookie.txt
+logros/sella_2027_session.json
+logros/sella_local_config.json
+logros/sella_local.log
+logros/sella_profile/
+
+# WatchAndWager: secretos y artefactos runtime
+includes/watchandwager_config.local.php
+watchandwager_cards.json
+watchandwager_cards.meta.json
+watchandwager_cards_usado.json
+watchandwager_cards_usado.meta.json
+watchandwager_cards*.json.proc.*
+.venv/
+.ww_data/
+ww_data/
+
 # Backups / Temporary (CORREGIDO SIN ESPACIOS)
 *respaldo*
 *copy*

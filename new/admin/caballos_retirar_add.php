@@ -19,7 +19,7 @@ if (isset($_SERVER['QUERY_STRING'])) {
 if ((isset($_POST["MM_insert"])) && ($_POST["MM_insert"] == "form1")) {
     $_POST['cod_carrera']=$xCarrera_Recordset1;
     $insertSQL = sprintf(
-        "/* PARSEADORES1 new\admin\caballos_retirar_add.php - QUERY 2 */ INSERT INTO retirados (cod_carrera, num_rcaballo) VALUES (%s, %s)",
+        "/* PARSEADORES1 new\admin\caballos_retirar_add.php - QUERY 2 */ INSERT IGNORE INTO retirados (cod_carrera, num_rcaballo) VALUES (%s, %s)",
         GetSQLValueString($_POST['cod_carrera'], "int"),
         GetSQLValueString($_POST['num_rcaballo'], "int")
     );

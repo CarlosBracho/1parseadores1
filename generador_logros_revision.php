@@ -1,0 +1,822 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Generador de logros · revisión rápida (solo lectura).
+ *
+ * Lo importante arriba: qué fuente genera, quién crea juegos y cuándo se
+ * entregó el último logro (se haya usado o no). El inventario queda plegado.
+ */
+
+require_once __DIR__ . '/Connections/conexionbanca.php';
+
+function gl_h(?string $v): string
+{
+    return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
+}
+
+/** @return array{txt:string,cls:string} */
+function gl_age(?int $seconds): array
+{
+    if ($seconds === null) {
+        return ['txt' => 'sin datos', 'cls' => 'muted'];
+    }
+    $s = max(0, $seconds);
+    if ($s < 60) {
+        return ['txt' => 'hace ' . $s . ' s', 'cls' => 'ok'];
+    }
+    if ($s < 600) {
+        return ['txt' => 'hace ' . (int) round($s / 60) . ' min', 'cls' => 'ok'];
+    }
+    if ($s < 3600) {
+        return ['txt' => 'hace ' . (int) round($s / 60) . ' min', 'cls' => 'warn'];
+    }
+    if ($s < 86400) {
+        return ['txt' => 'hace ' . (int) round($s / 3600) . ' h', 'cls' => 'warn'];
+    }
+    return ['txt' => 'hace ' . (int) round($s / 86400) . ' d', 'cls' => 'bad'];
+}
+
+/** @param list<int> $vals */
+function gl_median(array $vals): ?float
+{
+    if ($vals === []) {
+        return null;
+    }
+    sort($vals);
+    $n = count($vals);
+    $mid = intdiv($n, 2);
+    return $n % 2 === 1 ? (float) $vals[$mid] : ($vals[$mid - 1] + $vals[$mid]) / 2;
+}
+
+function gl_fuente(string $name): string
+{
+    $n = strtolower($name);
+    foreach (['sella' => 'Sella', 'parley' => 'Parley.la', 'wining' => 'WiningBet', 'mara' => 'MeraDeportes', 'facilito' => 'Facilito', 'wuao' => 'Wuao', 'nba' => 'Wuao'] as $needle => $label) {
+        if (str_contains($n, $needle)) {
+            return $label;
+        }
+    }
+    return 'Utilidad';
+}
+
+function gl_tipo(string $path): string
+{
+    $src = @file_get_contents($path);
+    if (!is_string($src) || $src === '') {
+        return 'Vacío';
+    }
+    if (!str_contains($src, '<?php')) {
+        return 'Fragmento';
+    }
+    if (!preg_match('/curl_init|file_get_contents|fopen\s*\(/i', $src)) {
+        return (str_contains($src, '<html') || str_contains($src, '<!DOCTYPE')) ? 'Panel' : 'Vista';
+    }
+    if (str_contains($src, '<html') || str_contains($src, '<!DOCTYPE')) {
+        return 'Panel';
+    }
+    return 'Generador';
+}
+
+function gl_estado(string $name, int $size = 0): array
+{
+    if ($size < 20) {
+        return ['key' => 'off', 'label' => 'Vacío'];
+    }
+    $n = strtolower($name);
+    foreach (['--', 'respaldo', 'deshabilitado', 'malo', 'sin agregar', 'sin agrega', 'enprueba', 'prueba', ' version nueva', '.phpx', '.php-', '.bak', '.tmp', 'copia'] as $marca) {
+        if (str_contains($n, $marca)) {
+            return ['key' => 'off', 'label' => 'Deshabilitado'];
+        }
+    }
+    return ['key' => 'on', 'label' => 'Activo'];
+}
+
+/**
+ * Diagnóstico probable de un generador.
+ *
+ * @return array{cls:string,txt:string,tip:string}
+ */
+function gl_diagnostico(array $it, array $ctx): array
+{
+    $name = strtolower($it['name']);
+
+    if ($it['estado'] !== 'on') {
+        return ['cls' => 'muted', 'txt' => $it['estado_label'], 'tip' => 'Archivo vacío o deshabilitado.'];
+    }
+    if ($it['tipo'] === 'Vista' || $it['tipo'] === 'Fragmento') {
+        return ['cls' => 'muted', 'txt' => 'No descarga datos (vista)', 'tip' => 'Consulta la BD y pinta; no es un generador.'];
+    }
+
+    // Si una alerta lo ejecuta, esa es la señal real de "está trabajando".
+    $alerta = $ctx['alertas'][$it['name']] ?? null;
+    if (is_array($alerta)) {
+        $motivos = [];
+        $cls = 'ok';
+        $pausa = (int) ($alerta['pausa'] ?? 0);
+        $activo = (int) ($alerta['activo_archivo'] ?? 0);
+        $age = isset($alerta['age_s']) && $alerta['age_s'] !== null ? (int) $alerta['age_s'] : null;
+
+        if ($pausa === 1) {
+            $motivos[] = 'alerta pausada';
+            $cls = 'bad';
+        }
+        if ($activo !== 0) {
+            $motivos[] = 'alerta inactiva';
+            $cls = $cls === 'bad' ? 'bad' : 'warn';
+        }
+        if ($age === null) {
+            $motivos[] = 'alerta sin ejecución';
+            $cls = 'bad';
+        } else {
+            $motivos[] = 'alerta #' . (int) $alerta['Idalertas'] . ' ' . gl_age($age)['txt'];
+            if ($age > 3600) {
+                $cls = 'bad';
+            } elseif ($age > 900 && $cls !== 'bad') {
+                $cls = 'warn';
+            }
+        }
+        if (str_contains($name, 'parley') && str_contains($it['fuente_datos'], 'parseadores1.us.to')) {
+            $motivos[] = 'copia local 404; la activa usa parseadores2/autosave';
+        }
+        if (str_contains($name, 'wining')) {
+            $motivos[] = 'localhost 404';
+        }
+        return [
+            'cls' => $cls,
+            'txt' => implode(' · ', $motivos),
+            'tip' => 'Estado según la tabla alertas: es el proceso que realmente ejecuta el generador.',
+        ];
+    }
+
+    if (str_contains($name, 'sella_2027')) {
+        $motivos = [];
+        $cls = 'ok';
+        if (str_contains($ctx['base'], 'sellatuparley.com') && !str_contains($ctx['base'], 'old.')) {
+            $motivos[] = 'base nueva: byleague 404';
+            $cls = 'warn';
+        }
+        if (!$ctx['session_exists']) {
+            $motivos[] = 'sin sesión local (runner en pc01)';
+            $cls = 'bad';
+        }
+        if ($ctx['id2'] !== 3) {
+            $motivos[] = 'no es el creador oficial (id2=' . $ctx['id2'] . ')';
+        }
+        if ($ctx['id2'] === 3 && $ctx['last_age'] !== null) {
+            $a = gl_age($ctx['last_age']);
+            $motivos[] = 'última entrega ' . $a['txt'];
+            if ($ctx['last_age'] > 900) {
+                $cls = $cls === 'bad' ? 'bad' : 'warn';
+            }
+        }
+        if ($motivos === []) {
+            $motivos[] = 'sesión y base listas';
+        }
+        return ['cls' => $cls, 'txt' => implode(' · ', $motivos), 'tip' => 'Sella 2027: revisa base, sesión y si es el creador oficial.'];
+    }
+
+    if (str_contains($name, 'sella')) {
+        return [
+            'cls' => 'bad',
+            'txt' => 'byleague eliminada / requiere login',
+            'tip' => 'La ruta vieja ya no existe en el sitio nuevo. Usar logros_sella_2027.php con sesión de old.sellatuparley.com.',
+        ];
+    }
+
+    if (str_contains($name, 'parley')) {
+        $motivos = [];
+        $cls = 'ok';
+        if (str_contains($it['fuente_datos'], 'parseadores1.us.to')) {
+            $motivos[] = 'URL apunta a parseadores1 (404)';
+            $cls = 'bad';
+        }
+        if (!is_file($ctx['autosave'])) {
+            $motivos[] = 'sin logros/autosave.html en este servidor';
+            $cls = 'bad';
+        } else {
+            $age = max(0, time() - (int) filemtime($ctx['autosave']));
+            $a = gl_age($age);
+            $motivos[] = 'snapshot ' . ($age <= 900 ? 'fresco ' : 'viejo ') . $a['txt'];
+            if ($age > 900 && $cls !== 'bad') {
+                $cls = 'warn';
+            }
+        }
+        if ($ctx['last_age'] !== null) {
+            $motivos[] = 'última entrega global ' . gl_age($ctx['last_age'])['txt'] . ($cls === 'bad' ? ' (otro proceso)' : '');
+        }
+        return ['cls' => $cls, 'txt' => implode(' · ', $motivos), 'tip' => 'Parley.la lee un snapshot HTML; debe apuntar al servidor donde el archivo está fresco.'];
+    }
+
+    if (str_contains($name, 'wining')) {
+        $age = is_file($ctx['new_autosave']) ? max(0, time() - (int) filemtime($ctx['new_autosave'])) : null;
+        $txt = 'localhost 404 · snapshot ausente';
+        if ($age !== null) {
+            $txt = 'localhost 404 · snapshot de ' . gl_age($age)['txt'] . ' (es Parley, no WiningBet)';
+        }
+        return ['cls' => 'bad', 'txt' => $txt, 'tip' => 'WiningBet.php lee http://localhost/new/logros/autosave.html y ese archivo no es de WiningBet.'];
+    }
+
+    if (str_contains($name, 'wuao.site.php')) {
+        $age = is_file($ctx['vendedor']) ? max(0, time() - (int) filemtime($ctx['vendedor'])) : null;
+        $txt = 'localhost 404 · Vendedor.html ausente';
+        if ($age !== null) {
+            $txt = 'localhost 404 · Vendedor.html de ' . gl_age($age)['txt'];
+        }
+        return ['cls' => 'bad', 'txt' => $txt, 'tip' => 'wuao.site.php lee http://localhost/gacetas/Vendedor.html, que no responde; el archivo existe pero está viejo.'];
+    }
+
+    return ['cls' => 'muted', 'txt' => 'Sin diagnóstico', 'tip' => ''];
+}
+
+/**
+ * Actor probable de una corrida, deducido por el patrón de horario del cron.
+ *
+ * @return array{cls:string,txt:string}
+ */
+function gl_actor_run(array $run): array
+{
+    $ini = (string) ($run['ini'] ?? '');
+    $parts = explode(':', substr($ini, 11, 8));
+    $min = (int) ($parts[1] ?? 0);
+    $sec = (int) ($parts[2] ?? 0);
+
+    if ($min % 5 === 0 && $sec >= 45) {
+        return ['cls' => 'ok', 'txt' => 'Parley.la · cron */5 (alerta #10)'];
+    }
+    if ($min % 10 === 0 && $sec >= 25 && $sec <= 40) {
+        return ['cls' => 'warn', 'txt' => 'Facilito · cron */10'];
+    }
+    return ['cls' => 'muted', 'txt' => 'No identificado'];
+}
+
+/** Primera fuente de datos declarada en el script (URL o ruta). */
+function gl_fuente_datos(string $path): string
+{
+    $src = @file_get_contents($path);
+    if (!is_string($src) || $src === '') {
+        return '';
+    }
+    foreach (preg_split('/\R/', $src) ?: [] as $line) {
+        $trim = ltrim($line);
+        if ($trim === '' || str_starts_with($trim, '//') || str_starts_with($trim, '#')) {
+            continue;
+        }
+        if (preg_match('/(?:CURLOPT_URL\s*,\s*["\']|\$(?:url|urlayer|url2|link)\s*=\s*["\'])([^"\']+)/i', $line, $m)) {
+            if (stripos($m[1], 'api.telegram.org') === false) {
+                return $m[1];
+            }
+        }
+        if (preg_match('/file_get_contents\s*\(\s*["\']([^"\']+)/i', $line, $m)) {
+            return $m[1];
+        }
+    }
+    return '';
+}
+
+/** @return list<string> */
+function gl_cookie_names(string $cookie): array
+{
+    $names = [];
+    foreach (explode(';', $cookie) as $part) {
+        $kv = explode('=', trim($part), 2);
+        if ($kv[0] !== '') {
+            $names[] = $kv[0];
+        }
+    }
+    return $names;
+}
+
+function gl_cf_ts(string $cookie): ?int
+{
+    if (preg_match('/cf_clearance=[^;]*-(\d{10})-/i', $cookie, $m)) {
+        return (int) $m[1];
+    }
+    return null;
+}
+
+// ---------------------------------------------------------------------------
+// Conexión y consultas
+// ---------------------------------------------------------------------------
+$dbOk = isset($conexionbanca) && $conexionbanca instanceof mysqli;
+if (!$dbOk) {
+    require_once __DIR__ . '/Connections/conexionbancaprueba.php';
+    $dbOk = isset($conexionbanca) && $conexionbanca instanceof mysqli;
+}
+
+$q = static function (string $sql) use ($dbOk): ?array {
+    if (!$dbOk) {
+        return null;
+    }
+    global $conexionbanca;
+    $res = @mysqli_query($conexionbanca, $sql);
+    if (!$res) {
+        return null;
+    }
+    $row = mysqli_fetch_assoc($res);
+    return is_array($row) ? $row : null;
+};
+
+$qa = static function (string $sql) use ($dbOk): array {
+    if (!$dbOk) {
+        return [];
+    }
+    global $conexionbanca;
+    $res = @mysqli_query($conexionbanca, $sql);
+    if (!$res) {
+        return [];
+    }
+    $out = [];
+    while ($row = mysqli_fetch_assoc($res)) {
+        $out[] = $row;
+    }
+    return $out;
+};
+
+$opciones = [];
+foreach ($qa("/* Origen: generador_logros_revision.php / opciones */ SELECT id_opcionp, nom_opcion, Swicht, LENGTH(parseo_sella) AS links_len FROM opciones_parley ORDER BY id_opcionp") as $row) {
+    $opciones[(int) $row['id_opcionp']] = $row;
+}
+$sellaCookie = $q("/* Origen: generador_logros_revision.php / cookie sella */ SELECT id_cookie, cookinombre, errorcookie, LENGTH(cookiefull) AS len, cookiefull FROM cookies WHERE id_cookie=3 LIMIT 1");
+
+// Alertas que ejecutan generadores (la tabla alertas es el "quién lo llama" real).
+$alertas = [];
+$resAlertas = @mysqli_query($conexionbanca, "/* Origen: generador_logros_revision.php / alertas */ SELECT Idalertas, nombrealerta, link_principal, activo_archivo, pausa, ultima_bien, mini_para_repetir, TIMESTAMPDIFF(SECOND, ultima_bien, NOW()) AS age_s FROM alertas WHERE link_principal LIKE '%logro%' OR link_principal LIKE '%parley%' OR link_principal LIKE '%wuao%' OR link_principal LIKE '%wining%'");
+if ($resAlertas) {
+    while ($row = mysqli_fetch_assoc($resAlertas)) {
+        $path = parse_url((string) $row['link_principal'], PHP_URL_PATH);
+        $base = is_string($path) && $path !== '' ? basename($path) : '';
+        if ($base === '') {
+            continue;
+        }
+        $age = isset($row['age_s']) && $row['age_s'] !== null ? (int) $row['age_s'] : null;
+        $prevAge = isset($alertas[$base]['age_s']) && $alertas[$base]['age_s'] !== null ? (int) $alertas[$base]['age_s'] : null;
+        if (!isset($alertas[$base]) || ($age !== null && ($prevAge === null || $age < $prevAge))) {
+            $alertas[$base] = $row;
+        }
+    }
+}
+
+$p3total = (int) ($q("/* Origen: generador_logros_revision.php / p3logros total */ SELECT COUNT(*) AS n FROM p3logros")['n'] ?? 0);
+$p3hoy = (int) ($q("/* Origen: generador_logros_revision.php / p3logros hoy */ SELECT COUNT(*) AS n FROM p3logros WHERE logrodtp3 >= CURDATE()")['n'] ?? 0);
+$p3actualHoy = (int) ($q("/* Origen: generador_logros_revision.php / actualizados hoy */ SELECT COUNT(*) AS n FROM p3logros WHERE logroactualdt >= CURDATE()")['n'] ?? 0);
+$p3maxProgramado = (string) ($q("/* Origen: generador_logros_revision.php / max programado */ SELECT MAX(logrodtp3) AS m FROM p3logros")['m'] ?? '');
+$p2hoy = (int) ($q("/* Origen: generador_logros_revision.php / p2juegos hoy */ SELECT COUNT(*) AS n FROM p2juegos WHERE iniciodtp2 >= CURDATE()")['n'] ?? 0);
+$p1total = (int) ($q("/* Origen: generador_logros_revision.php / equipos */ SELECT COUNT(*) AS n FROM p1equipos")['n'] ?? 0);
+
+// Ventana reciente: juegos de los últimos 7 días y próximos. Evita escanear 1.9M filas.
+$recent = "logrodtp3 >= CURDATE() - INTERVAL 7 DAY";
+$lastDelivered = $q("/* Origen: generador_logros_revision.php / ultimo entregado */ SELECT Id_p3logrosp3, idjuegop3, logrop3, logrodtp3, logroactualdt, actxp3, TIMESTAMPDIFF(SECOND, logroactualdt, NOW()) AS age_s FROM p3logros WHERE $recent ORDER BY logroactualdt DESC LIMIT 1");
+
+// Últimas 100 corridas: agrupa segundos consecutivos (gap <= 30 s) y suma los logros de cada corrida.
+$runs = $qa("/* Origen: generador_logros_revision.php / corridas */ WITH secs AS (
+        SELECT logroactualdtp7 AS dt, COUNT(*) AS n, MIN(idjuegop7) AS min_j, MAX(idjuegop7) AS max_j
+        FROM p7histolg
+        WHERE Id_p7logrosp7 > (SELECT MAX(Id_p7logrosp7) FROM p7histolg) - 200000
+        GROUP BY logroactualdtp7
+    ), gaps AS (
+        SELECT dt, n, min_j, max_j,
+            TIMESTAMPDIFF(SECOND, LAG(dt) OVER (ORDER BY dt), dt) AS gap_s
+        FROM secs
+    ), marked AS (
+        SELECT dt, n, min_j, max_j,
+            SUM(CASE WHEN gap_s IS NULL OR gap_s > 30 THEN 1 ELSE 0 END) OVER (ORDER BY dt ROWS UNBOUNDED PRECEDING) AS run_id
+        FROM gaps
+    )
+    SELECT MIN(dt) AS ini, MAX(dt) AS fin, SUM(n) AS total, COUNT(*) AS segundos,
+           MIN(min_j) AS min_j, MAX(max_j) AS max_j,
+           TIMESTAMPDIFF(SECOND, MIN(dt), NOW()) AS age_s
+    FROM marked
+    GROUP BY run_id
+    ORDER BY ini DESC
+    LIMIT 100");
+
+$cadaByIni = [];
+$runIntervals = [];
+$prevIni = null;
+foreach (array_reverse($runs) as $r) {
+    $cadaByIni[$r['ini']] = $prevIni !== null ? max(0, strtotime($r['ini']) - strtotime($prevIni)) : null;
+    if ($prevIni !== null && $cadaByIni[$r['ini']] > 0) {
+        $runIntervals[] = $cadaByIni[$r['ini']];
+    }
+    $prevIni = $r['ini'];
+}
+$avgInterval = $runIntervals !== [] ? array_sum($runIntervals) / count($runIntervals) : null;
+$minInterval = $runIntervals !== [] ? min($runIntervals) : null;
+$maxInterval = $runIntervals !== [] ? max($runIntervals) : null;
+
+// Cadencia actual: las últimas 20 corridas (evita que un hueco nocturno distorsione la media).
+$recentIntervals = $runIntervals !== [] ? array_slice($runIntervals, -20) : [];
+$avgRecent = $recentIntervals !== [] ? array_sum($recentIntervals) / count($recentIntervals) : null;
+$medRecent = gl_median($recentIntervals);
+$minRecent = $recentIntervals !== [] ? min($recentIntervals) : null;
+$maxRecent = $recentIntervals !== [] ? max($recentIntervals) : null;
+$todayRun = substr((string) ($runs[0]['ini'] ?? ''), 0, 10);
+$lastRun = $runs[0] ?? null;
+$lastRunActor = is_array($lastRun) ? gl_actor_run($lastRun) : ['cls' => 'muted', 'txt' => '—'];
+$lastRunAge = gl_age(is_array($lastRun) && isset($lastRun['age_s']) ? (int) $lastRun['age_s'] : null);
+
+$id1 = isset($opciones[1]) ? (int) $opciones[1]['Swicht'] : -1;
+$id2 = isset($opciones[2]) ? (int) $opciones[2]['Swicht'] : -1;
+$linksCount = isset($opciones[3]) ? (int) ($opciones[3]['links_len'] ?? 0) : 0;
+$label1 = match ($id1) { 0 => 'Parley.la', 1 => 'MARADEPORTES', default => '—' };
+$label2 = match ($id2) { 1 => 'MARADEPORTES', 2 => 'Parley.la', 3 => 'SELLATUPARLEY', default => '—' };
+$generadorOficial = match ($id1) { 0 => 'parley.la_logros.php', 1 => 'logrosmaradeportes.php', default => '' };
+$creadorOficial = match ($id2) { 1 => 'logrosmaradeportes.php', 2 => 'parley.la_logros.php', 3 => 'logros_sella.php', default => '' };
+
+$lastAge = gl_age(isset($lastDelivered['age_s']) ? (int) $lastDelivered['age_s'] : null);
+$dataOk = isset($lastDelivered['age_s']) && (int) $lastDelivered['age_s'] <= 600;
+
+// Quién ejecuta realmente al generador oficial (según la tabla alertas).
+$ejecutor = $generadorOficial !== '' ? ($alertas[$generadorOficial] ?? null) : null;
+$ejecutorAge = is_array($ejecutor) && isset($ejecutor['age_s']) && $ejecutor['age_s'] !== null ? (int) $ejecutor['age_s'] : null;
+$ejecutorTxt = is_array($ejecutor)
+    ? 'alerta #' . (int) $ejecutor['Idalertas'] . ' · ' . (string) $ejecutor['nombrealerta'] . ' · ' . gl_age($ejecutorAge)['txt']
+    : 'sin alerta asociada';
+$cookieText = is_array($sellaCookie) ? (string) ($sellaCookie['cookiefull'] ?? '') : '';
+$cookieNames = gl_cookie_names($cookieText);
+$cfTs = gl_cf_ts($cookieText);
+$cfAge = $cfTs !== null ? max(0, time() - $cfTs) : null;
+$cfAgeTxt = '—';
+$cfAgeCls = 'muted';
+if ($cfAge !== null) {
+    if ($cfAge < 86400) {
+        $cfAgeTxt = (int) round($cfAge / 3600) . ' h';
+        $cfAgeCls = 'ok';
+    } elseif ($cfAge < 7 * 86400) {
+        $cfAgeTxt = (int) round($cfAge / 86400) . ' d';
+        $cfAgeCls = 'warn';
+    } else {
+        $cfAgeTxt = (int) round($cfAge / 86400) . ' d';
+        $cfAgeCls = 'bad';
+    }
+}
+
+// Config/sesión Sella 2027
+$sellaCfg = null;
+$sellaCfgError = '';
+$sellaCfgPath = __DIR__ . '/logros/sella_2027_config.local.php';
+if (is_file($sellaCfgPath)) {
+    try {
+        $own = require $sellaCfgPath;
+        if (is_array($own)) {
+            $sellaCfg = $own;
+        }
+    } catch (Throwable $e) {
+        $sellaCfgError = $e->getMessage();
+    }
+}
+$sellaSessionPath = __DIR__ . '/logros/sella_2027_session.json';
+if (is_array($sellaCfg) && !empty($sellaCfg['cookie_file']) && is_string($sellaCfg['cookie_file'])) {
+    $sellaSessionPath = $sellaCfg['cookie_file'];
+}
+$sellaSession = null;
+if (is_file($sellaSessionPath)) {
+    $raw = (string) @file_get_contents($sellaSessionPath);
+    if ($raw !== '' && $raw[0] === '{') {
+        $tmp = json_decode($raw, true);
+        if (is_array($tmp)) {
+            $sellaSession = $tmp;
+        }
+    }
+}
+$sellaReadonly = is_array($sellaCfg) ? (bool) ($sellaCfg['readonly'] ?? true) : true;
+$sellaProxyOn = is_array($sellaCfg) ? (bool) ($sellaCfg['proxy']['enabled'] ?? false) : false;
+$sellaProxyUrl = is_array($sellaCfg) ? (string) ($sellaCfg['proxy']['url'] ?? '') : '';
+$sellaBase = is_array($sellaCfg) ? (string) ($sellaCfg['base'] ?? '') : '';
+$sellaByLeague = is_array($sellaCfg) ? (string) ($sellaCfg['endpoints']['byleague'] ?? '') : '';
+$sellaSessionNames = [];
+if (is_array($sellaSession)) {
+    if (is_array($sellaSession['cookies'] ?? null)) {
+        $sellaSessionNames = array_values(array_filter(array_map('strval', $sellaSession['cookies'])));
+    } elseif (is_string($sellaSession['cookie'] ?? null)) {
+        $sellaSessionNames = gl_cookie_names((string) $sellaSession['cookie']);
+    }
+}
+
+// Inventario
+const GL_PROD = ['logros_sella.php', 'logros_sella_futbol.php', 'logros_sella_solohockey.php', 'parley.la_logros.php', 'winingbet.php'];
+const GL_REVIEW = ['logros_sella_2027.php', 'parley.la_logros2.php', 'wuao.site.php', 'wuao.site nba mobile .php'];
+$items = [];
+foreach ((array) glob(__DIR__ . '/logros/*.php') as $path) {
+    if (!is_file($path)) {
+        continue;
+    }
+    $name = basename($path);
+    $lower = strtolower($name);
+    if (str_contains($lower, 'config') || str_contains($lower, 'cookie') || str_contains($lower, 'session')) {
+        continue;
+    }
+    $size = (int) @filesize($path);
+    $estado = gl_estado($name, $size);
+    $items[] = [
+        'name' => $name,
+        'fuente' => gl_fuente($name),
+        'tipo' => gl_tipo($path),
+        'fuente_datos' => gl_fuente_datos($path),
+        'estado' => $estado['key'],
+        'estado_label' => $estado['label'],
+        'size' => $size,
+        'mtime' => (int) @filemtime($path),
+        'prod' => in_array(strtolower($name), GL_PROD, true),
+        'revision' => in_array(strtolower($name), GL_REVIEW, true),
+        'url' => '/logros/' . rawurlencode($name),
+    ];
+}
+usort($items, static fn(array $a, array $b): int => [$a['fuente'], $a['name']] <=> [$b['fuente'], $b['name']]);
+
+foreach ($items as &$it) {
+    if ($it['name'] === 'logros_sella_2027.php') {
+        $it['fuente_datos'] = $sellaBase !== ''
+            ? $sellaBase . ($sellaByLeague !== '' ? ' · ' . $sellaByLeague : '')
+            : '(config)';
+    }
+}
+unset($it);
+
+$ctx = [
+    'last_age' => isset($lastDelivered['age_s']) ? (int) $lastDelivered['age_s'] : null,
+    'session_exists' => is_file($sellaSessionPath),
+    'session_age' => is_file($sellaSessionPath) ? max(0, time() - (int) filemtime($sellaSessionPath)) : null,
+    'session_count' => count($sellaSessionNames),
+    'readonly' => $sellaReadonly,
+    'base' => $sellaBase,
+    'byleague' => $sellaByLeague,
+    'id2' => $id2,
+    'autosave' => __DIR__ . '/logros/autosave.html',
+    'new_autosave' => __DIR__ . '/new/logros/autosave.html',
+    'vendedor' => __DIR__ . '/gacetas/Vendedor.html',
+    'alertas' => $alertas,
+];
+
+$diagOk = 0;
+$diagBad = 0;
+foreach ($items as &$it) {
+    $it['diag'] = gl_diagnostico($it, $ctx);
+    if ($it['diag']['cls'] === 'ok') {
+        $diagOk++;
+    } elseif (in_array($it['diag']['cls'], ['bad', 'warn'], true)) {
+        $diagBad++;
+    }
+}
+unset($it);
+
+?>
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generador de logros · revisión rápida</title>
+<style>
+    :root { color-scheme: dark; }
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #0b1220; color: #e6edf7; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 22px 16px 40px; }
+    h1 { font-size: 20px; margin: 0 0 2px; }
+    h2 { font-size: 13px; margin: 22px 0 8px; color: #cfe0f7; }
+    .sub { color: #8ba0bd; font-size: 12px; margin-bottom: 14px; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 9px; margin: 12px 0 16px; }
+    .card { background: #121c2e; border: 1px solid #1f2d45; border-radius: 11px; padding: 10px 12px; }
+    .card .l { color: #8ba0bd; font-size: 10px; text-transform: uppercase; letter-spacing: .7px; }
+    .card .v { font-size: 18px; font-weight: 700; margin-top: 3px; }
+    .card .s { color: #8ba0bd; font-size: 11px; margin-top: 3px; }
+    .card.big .v { font-size: 22px; }
+    table { width: 100%; border-collapse: collapse; background: #121c2e; border: 1px solid #1f2d45; border-radius: 11px; overflow: hidden; }
+    th, td { padding: 7px 9px; text-align: left; font-size: 12px; border-bottom: 1px solid #1b2940; vertical-align: top; }
+    th { color: #8ba0bd; font-size: 10px; text-transform: uppercase; letter-spacing: .5px; }
+    tr:last-child td { border-bottom: 0; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .ok { color: #4ade80; } .bad { color: #f87171; } .warn { color: #fbbf24; } .muted { color: #8ba0bd; }
+    .pill { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; border: 1px solid; }
+    .pill-on { background: #0f2a1a; color: #4ade80; border-color: #1d4b31; }
+    .pill-off { background: #3a1a1a; color: #f87171; border-color: #6b2f2f; }
+    .pill-rev { background: #0f2a4a; color: #60a5fa; border-color: #1d4b7a; }
+    .pill-oficial { background: #2a2410; color: #fbbf24; border-color: #6b5a1d; }
+    .pill-creador { background: #1a2a10; color: #a3e635; border-color: #4a6b1d; }
+    .fuente { color: #cfe0f7; font-weight: 600; }
+    a.open { color: #60a5fa; text-decoration: none; white-space: nowrap; }
+    a.open:hover { text-decoration: underline; }
+    .scroll { overflow-x: auto; }
+    .note { color: #8ba0bd; font-size: 12px; line-height: 1.55; margin-top: 12px; }
+    .note b { color: #cfe0f7; }
+    code { background: #0a1120; border: 1px solid #1c2a42; padding: 1px 5px; border-radius: 5px; font-size: 11px; }
+    details { margin-top: 18px; }
+    summary { cursor: pointer; color: #cfe0f7; font-size: 13px; font-weight: 700; padding: 7px 0; }
+    .tools { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; margin: 6px 0 10px; }
+    input[type="search"] { flex: 1 1 220px; min-width: 180px; background: #101a2b; border: 1px solid #1f2d45; color: #e6edf7; border-radius: 8px; padding: 7px 10px; font-size: 12px; }
+    .chip-btn { background: #101a2b; border: 1px solid #1f2d45; color: #8ba0bd; border-radius: 999px; padding: 5px 10px; font-size: 11px; font-weight: 600; cursor: pointer; }
+    .chip-btn.active { background: #16233a; color: #e6edf7; border-color: #2c3f5e; }
+    .count { color: #8ba0bd; font-size: 11px; margin-left: auto; }
+    tr.hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+    <h1>Generador de logros · revisión rápida</h1>
+    <div class="sub">Solo lectura. Lo importante arriba; el inventario queda plegado.</div>
+
+    <div class="cards">
+        <div class="card big">
+            <div class="l">Última corrida</div>
+            <div class="v"><?= is_array($lastRun) ? gl_h(substr((string) $lastRun['ini'], 11, 8)) : '—' ?></div>
+            <div class="s">
+                <?php if (is_array($lastRun)): ?>
+                    <span class="pill pill-on"><?= number_format((int) $lastRun['total']) ?> logros</span>
+                    <?= gl_h(substr((string) $lastRun['ini'], 0, 10) === $todayRun ? 'Hoy' : substr((string) $lastRun['ini'], 0, 10)) ?>
+                    · <span class="<?= gl_h($lastRunAge['cls']) ?>"><?= gl_h($lastRunAge['txt']) ?></span>
+                    · <?= gl_h($lastRunActor['txt']) ?>
+                <?php else: ?>
+                    <span class="muted">sin datos</span>
+                <?php endif; ?>
+            </div>
+        </div>
+        <div class="card"><div class="l">Generando logros</div><div class="v"><?= gl_h($label1) ?></div><div class="s"><?= gl_h($generadorOficial !== '' ? $generadorOficial : '—') ?></div></div>
+        <div class="card"><div class="l">Creando juegos</div><div class="v"><?= gl_h($label2) ?></div><div class="s"><?= gl_h($creadorOficial !== '' ? $creadorOficial : '—') ?></div></div>
+        <div class="card"><div class="l">Logros hoy</div><div class="v"><?= number_format($p3hoy) ?></div><div class="s">programados para hoy</div></div>
+        <div class="card"><div class="l">Actualizados hoy</div><div class="v"><?= number_format($p3actualHoy) ?></div><div class="s">filas tocadas por el generador</div></div>
+        <div class="card"><div class="l">p2juegos hoy</div><div class="v"><?= number_format($p2hoy) ?></div><div class="s"><?= number_format($p1total) ?> equipos mapeados</div></div>
+        <div class="card"><div class="l">Scripts OK / falla</div><div class="v"><span class="ok"><?= (int) $diagOk ?></span> / <span class="bad"><?= (int) $diagBad ?></span></div><div class="s">según fuente y sesión</div></div>
+    </div>
+
+    <h2>Resumen</h2>
+    <div class="scroll">
+    <table>
+        <tr><th>Dato</th><th>Valor</th></tr>
+        <tr>
+            <td class="fuente">Último logro entregado</td>
+            <td>
+                <?php if ($lastDelivered): ?>
+                    <b><?= gl_h((string) $lastDelivered['logroactualdt']) ?></b>
+                    <span class="<?= gl_h($lastAge['cls']) ?>">(<?= gl_h($lastAge['txt']) ?>)</span>
+                    · juego <b><?= (int) $lastDelivered['idjuegop3'] ?></b>
+                    · logro <b><?= gl_h((string) $lastDelivered['logrop3']) ?></b>
+                    · programado <?= gl_h((string) $lastDelivered['logrodtp3']) ?>
+                    · <span class="<?= (int) $lastDelivered['actxp3'] === 1 ? 'ok' : 'muted' ?>"><?= (int) $lastDelivered['actxp3'] === 1 ? 'usado' : 'no usado' ?></span>
+                <?php else: ?>
+                    <span class="muted">Sin entregas en los últimos 7 días</span>
+                <?php endif; ?>
+            </td>
+        </tr>
+        <tr>
+            <td class="fuente">Ejecutor actual</td>
+            <td>
+                <b><?= gl_h($generadorOficial !== '' ? $generadorOficial : '—') ?></b>
+                <?php if (is_array($ejecutor)): ?>
+                    · <?= gl_h($ejecutorTxt) ?>
+                <?php else: ?>
+                    · <span class="muted">sin alerta asociada</span>
+                <?php endif; ?>
+            </td>
+        </tr>
+        <tr><td class="fuente">Último logro programado</td><td><b><?= gl_h($p3maxProgramado !== '' ? $p3maxProgramado : '—') ?></b></td></tr>
+        <tr>
+            <td class="fuente">Frecuencia de actualización</td>
+            <td>
+                <?php if ($avgRecent !== null): ?>
+                    cada <b>~<?= number_format($avgRecent / 60, 1) ?> min</b>
+                    <span class="muted">(últimas <?= count($recentIntervals) ?> corridas)</span>
+                    · mediana <?= number_format(($medRecent ?? 0) / 60, 1) ?> min
+                    · mínimo <?= number_format(($minRecent ?? 0) / 60, 1) ?> / máximo <?= number_format(($maxRecent ?? 0) / 60, 1) ?> min
+                    · ventana <?= count($runIntervals) ?> intervalos
+                <?php else: ?>
+                    <span class="muted">—</span>
+                <?php endif; ?>
+            </td>
+        </tr>
+        <tr><td class="fuente">Logros hoy / actualizados hoy / total</td><td><b><?= number_format($p3hoy) ?></b> / <b><?= number_format($p3actualHoy) ?></b> / <?= number_format($p3total) ?></td></tr>
+        <tr><td class="fuente">Links de Sella (id 3)</td><td><b><?= number_format($linksCount) ?></b> caracteres</td></tr>
+        <tr>
+            <td class="fuente">Cookie Sella</td>
+            <td>
+                <b><?= count($cookieNames) ?></b> cookies
+                <?php if ($cfAge !== null): ?> · cf_clearance <span class="<?= gl_h($cfAgeCls) ?>"><?= gl_h($cfAgeTxt) ?></span><?php else: ?> · <span class="muted">sin cf_clearance</span><?php endif; ?>
+                <?php if (is_array($sellaCookie) && (int) $sellaCookie['errorcookie'] === 1): ?> · <span class="bad">marcada con error</span><?php endif; ?>
+                <br><span class="muted"><?= $cookieNames === [] ? 'Sin cookie guardada' : gl_h(implode(', ', $cookieNames)) ?></span>
+            </td>
+        </tr>
+        <tr>
+            <td class="fuente">Sella 2027</td>
+            <td>
+                <?php if (!$sellaCfg): ?>
+                    <span class="muted">Sin configuración local</span>
+                <?php elseif ($sellaReadonly): ?>
+                    <span class="pill pill-rev">solo lectura</span>
+                <?php else: ?>
+                    <span class="pill pill-on">escritura</span>
+                <?php endif; ?>
+                · proxy <?= $sellaProxyOn ? '<span class="ok">activo</span> <span class="muted">' . gl_h($sellaProxyUrl) . '</span>' : '<span class="muted">desactivado</span>' ?>
+                · sesión <?= is_array($sellaSession) ? '<span class="ok">' . count($sellaSessionNames) . ' cookies</span>' : '<span class="warn">sin archivo</span>' ?>
+                · <a class="open" href="/logros/logros_sella_2027.php?diag=1" target="_blank" rel="noopener">diagnóstico</a>
+                <?php if ($sellaCfgError !== ''): ?> · <span class="bad"><?= gl_h($sellaCfgError) ?></span><?php endif; ?>
+            </td>
+        </tr>
+    </table>
+    </div>
+
+    <h2>Últimas 100 corridas (agrupadas)</h2>
+    <div class="scroll" style="max-height:560px; overflow-y:auto;">
+    <table>
+        <tr><th>Inicio (BD)</th><th>Fin</th><th class="num">Duración</th><th class="num">Logros</th><th>Juegos</th><th class="num">Cada</th><th>Quién lo hizo</th></tr>
+        <?php if ($runs === []): ?>
+            <tr><td colspan="7" class="muted">Sin corridas en el periodo.</td></tr>
+        <?php endif; ?>
+        <?php foreach ($runs as $r): $actor = gl_actor_run($r); $cada = $cadaByIni[$r['ini']] ?? null; $dur = max(0, strtotime((string) $r['fin']) - strtotime((string) $r['ini'])); ?>
+            <tr>
+                <td><b><?= gl_h(substr((string) $r['ini'], 0, 10) === $todayRun ? 'Hoy' : substr((string) $r['ini'], 0, 10)) ?> <?= gl_h(substr((string) $r['ini'], 11, 8)) ?></b></td>
+                <td class="muted"><?= gl_h(substr((string) $r['fin'], 11, 8)) ?></td>
+                <td class="num"><?= (int) $dur ?> s</td>
+                <td class="num"><b><?= number_format((int) $r['total']) ?></b></td>
+                <td class="muted"><?= (int) $r['min_j'] ?>–<?= (int) $r['max_j'] ?></td>
+                <td class="num"><?= $cada === null ? '—' : number_format($cada / 60, 1) . ' min' ?></td>
+                <td class="<?= gl_h($actor['cls']) ?>"><?= gl_h($actor['txt']) ?></td>
+            </tr>
+        <?php endforeach; ?>
+    </table>
+    </div>
+    <div class="note">
+        Cada fila es una <b>corrida</b>: segundos consecutivos con actualizaciones (gap ≤ 30 s).
+        <b>Logros</b> = actualizaciones registradas en <code>p7histolg</code> durante esa corrida; un mismo logro puede aparecer más de una vez si cambió varias veces.
+        <b>Quién lo hizo</b> se deduce por el patrón de horario del cron/alerta (la BD no guarda el origen por fila).
+    </div>
+
+    <details>
+        <summary>Inventario de generadores (<?= count($items) ?>)</summary>
+        <div class="tools">
+            <input type="search" id="q" placeholder="Buscar por nombre o fuente…" autocomplete="off">
+            <button type="button" class="chip-btn active" data-fuente="">Todas</button>
+            <?php
+            $fuentes = [];
+            foreach ($items as $it) {
+                $fuentes[$it['fuente']] = ($fuentes[$it['fuente']] ?? 0) + 1;
+            }
+            ksort($fuentes);
+            foreach ($fuentes as $f => $n): ?>
+                <button type="button" class="chip-btn" data-fuente="<?= gl_h($f) ?>"><?= gl_h($f) ?> (<?= (int) $n ?>)</button>
+            <?php endforeach; ?>
+            <span class="count" id="count"><?= count($items) ?> generadores</span>
+        </div>
+        <div class="scroll">
+        <table id="tabla">
+            <tr><th>Generador</th><th>Fuente</th><th>Fuente de datos</th><th>Diagnóstico</th><th>Estado</th><th>Modificado</th><th></th></tr>
+            <?php foreach ($items as $it): ?>
+                <tr data-fuente="<?= gl_h($it['fuente']) ?>" data-buscar="<?= gl_h(strtolower($it['name'] . ' ' . $it['fuente'])) ?>">
+                    <td class="fuente"><?= gl_h($it['name']) ?>
+                        <?php if ($it['prod']): ?> <span class="pill pill-on">producción</span><?php endif; ?>
+                        <?php if ($it['revision']): ?> <span class="pill pill-rev">en revisión</span><?php endif; ?>
+                        <?php if ($it['name'] === $generadorOficial): ?> <span class="pill pill-oficial">genera</span><?php endif; ?>
+                        <?php if ($it['name'] === $creadorOficial): ?> <span class="pill pill-creador">crea</span><?php endif; ?>
+                    </td>
+                    <td><?= gl_h($it['fuente']) ?> <span class="muted">· <?= gl_h($it['tipo']) ?></span></td>
+                    <td class="muted" style="max-width:280px; word-break:break-all" title="<?= gl_h((string) $it['fuente_datos']) ?>">
+                        <?= $it['fuente_datos'] !== '' ? gl_h(strlen($it['fuente_datos']) > 80 ? substr($it['fuente_datos'], 0, 80) . '…' : $it['fuente_datos']) : '—' ?>
+                    </td>
+                    <td class="<?= gl_h($it['diag']['cls']) ?>" style="max-width:260px" title="<?= gl_h($it['diag']['tip']) ?>"><?= gl_h($it['diag']['txt']) ?></td>
+                    <td><span class="pill <?= $it['estado'] === 'on' ? 'pill-on' : 'pill-off' ?>"><?= gl_h($it['estado_label']) ?></span></td>
+                    <td class="muted"><?= $it['mtime'] > 0 ? date('Y-m-d H:i', $it['mtime']) : '—' ?></td>
+                    <td><a class="open" href="<?= gl_h($it['url']) ?>" target="_blank" rel="noopener">Abrir →</a></td>
+                </tr>
+            <?php endforeach; ?>
+        </table>
+        </div>
+    </details>
+
+    <div class="note">
+        Panel oficial:
+        <a class="open" href="https://ny7.undo.it/parley/adopcionesparley.php" target="_blank" rel="noopener">opciones parley</a> ·
+        <a class="open" href="https://ny7.undo.it/parley/adpaprobar.php" target="_blank" rel="noopener">tickets por aprobar</a> ·
+        <a class="open" href="https://ny7.undo.it/parley/adpreportejugadas.php" target="_blank" rel="noopener">reporte de jugadas</a>.
+    </div>
+</div>
+<script>
+(function () {
+    var q = document.getElementById('q');
+    var filas = Array.prototype.slice.call(document.querySelectorAll('#tabla tr[data-buscar]'));
+    var botones = Array.prototype.slice.call(document.querySelectorAll('.chip-btn'));
+    var contador = document.getElementById('count');
+    var fuente = '';
+    function aplicar() {
+        var texto = (q.value || '').toLowerCase().trim();
+        var visibles = 0;
+        filas.forEach(function (fila) {
+            var okFuente = fuente === '' || fila.getAttribute('data-fuente') === fuente;
+            var okTexto = texto === '' || (fila.getAttribute('data-buscar') || '').indexOf(texto) !== -1;
+            var mostrar = okFuente && okTexto;
+            fila.classList.toggle('hidden', !mostrar);
+            if (mostrar) { visibles++; }
+        });
+        contador.textContent = visibles + ' generadores';
+    }
+    q.addEventListener('input', aplicar);
+    botones.forEach(function (boton) {
+        boton.addEventListener('click', function () {
+            botones.forEach(function (b) { b.classList.remove('active'); });
+            boton.classList.add('active');
+            fuente = boton.getAttribute('data-fuente') || '';
+            aplicar();
+        });
+    });
+})();
+</script>
+</body>
+</html>

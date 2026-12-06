@@ -10,7 +10,7 @@ echo '.<br>';
 echo $fechahora.'<br>';
 
 $query_Recordset1_alertas = sprintf(
-        "/* PARSEADORES1 includes\admin_mtp_watchandwager_hora2.php - QUERY 1 */ SELECT * FROM 
+        "SELECT * FROM 
 alertas
 WHERE  
 idalertas=22",
@@ -53,7 +53,7 @@ if($row_Recordset1_alertas['horainicio']<$hora & $row_Recordset1_alertas['horafi
 $fech=fechaactualbd();
 $horasistema=horaactual();
 $query_Recordset1 = sprintf(
-    "/* PARSEADORES1 includes\admin_mtp_watchandwager_hora2.php - QUERY 2 */ SELECT carrera.cod_carrera,
+    "SELECT carrera.cod_carrera,
     carrera.nom_hipodromo,
     hipodromo.nom_hipodromo_hpi,
     carrera.num_carrera,
@@ -68,6 +68,7 @@ $query_Recordset1 = sprintf(
 	WHERE
 		carrera.cod_hipodromo=hipodromo.cod_hipodromo AND
 carrera.simulcast=0 AND
+		carrera.est_carrera=1 AND
 		(carrera.est_cierre=1 OR carrera.est_cierre=3) AND 
 		carrera.eje_primero=0 AND 
 		carrera.fec_carrera=%s AND 
@@ -143,7 +144,7 @@ if ($totalRows_Recordset1>0) {
     if ($last==0) {
 
         $updateSQL = sprintf(
-            "/* PARSEADORES1 includes\admin_mtp_watchandwager_hora2.php - QUERY 3 */ UPDATE alertas SET contadorfallos=1+contadorfallos
+            "UPDATE alertas SET contadorfallos=1+contadorfallos
                               WHERE idalertas=%s",
             GetSQLValueString($row_Recordset1_alertas['Idalertas'], "int")
         );
@@ -167,7 +168,7 @@ if ($totalRows_Recordset1>0) {
         //-214345883
         //al reportar en telegran se reinicia el contador de fallos y cuando se ejecuta todo bien tambien
         $updateSQL = sprintf(
-            "/* PARSEADORES1 includes\admin_mtp_watchandwager_hora2.php - QUERY 4 */ UPDATE alertas SET contadorfallos=%s
+            "UPDATE alertas SET contadorfallos=%s
                               WHERE idalertas=%s",
             GetSQLValueString(0, "int"),
             GetSQLValueString($row_Recordset1_alertas['Idalertas'], "int")
@@ -182,7 +183,7 @@ if ($totalRows_Recordset1>0) {
 
         if ($last>0) {
             $updateSQL = sprintf(
-                "/* PARSEADORES1 includes\admin_mtp_watchandwager_hora2.php - QUERY 5 */ UPDATE alertas SET contadorfallos=0, ultima_bien=%s
+                "UPDATE alertas SET contadorfallos=0, ultima_bien=%s
                                   WHERE idalertas=%s",
                 GetSQLValueString($fechahora, "date"),
                 GetSQLValueString($row_Recordset1_alertas['Idalertas'], "int")
@@ -231,8 +232,8 @@ if ($est!=0  && $row_Recordset1['delayapertura']<=1) {
 
 
     $updateSQL = sprintf(
-        "/* PARSEADORES1 includes\admin_mtp_watchandwager_hora2.php - QUERY 6 */ UPDATE carrera SET delayapertura=delayapertura+1
-                              WHERE cod_carrera=%s",
+        "UPDATE carrera SET delayapertura=delayapertura+1
+                              WHERE cod_carrera=%s AND delayapertura<=1 AND est_carrera=1",
 
         GetSQLValueString($cod_carrera, "int")
     );
@@ -246,14 +247,14 @@ if ($est!=0  && $row_Recordset1['delayapertura']<=1) {
                         if($row_Recordset1['ABIERTOX']==0){$abiertox="WATCHAN";}else{$abiertox=0;}
                         if($row_Recordset1['horaapertura']=='00:00:00'){$horaapertura=$horasistema;}else{$horaapertura=$row_Recordset1['horaapertura'];}
                         $updateSQL = sprintf(
-                            "/* PARSEADORES1 includes\admin_mtp_watchandwager_hora2.php - QUERY 7 */ UPDATE carrera SET hor_carrera=%s, 
+                            "UPDATE carrera SET hor_carrera=%s, 
                             hor_mtp=%s, 
                             est_carrera=%s, 
                             est_cierre=%s, 
                             supercontrol=%s, 
                             ABIERTOX=%s, 
                             horaapertura=%s 
-												  WHERE cod_carrera=%s",
+												  WHERE cod_carrera=%s AND est_carrera=1 AND est_cierre IN (1,3)",
                             GetSQLValueString($hor_carrera, "date"),
                             GetSQLValueString($hor_carrera, "date"),
                             GetSQLValueString($est, "int"),
@@ -264,10 +265,12 @@ if ($est!=0  && $row_Recordset1['delayapertura']<=1) {
                             GetSQLValueString($cod_carrera, "int")
                         );
                         $Result1 = mysqli_query($conexionbanca, $updateSQL) or die(mysqli_error($conexionbanca));
+                        $abiertaAhora = mysqli_affected_rows($conexionbanca) > 0;
 
+                        if ($abiertaAhora) {
                                   $fechaactual=fechaactualbd();
                 $insertSQL = sprintf(
-                    "/* PARSEADORES1 includes\admin_mtp_watchandwager_hora2.php - QUERY 8 */ INSERT INTO quiencierrayabre 
+                    "INSERT INTO quiencierrayabre 
 					(codcarrera, 
 					fechaquien, 
 					que) 
@@ -277,6 +280,7 @@ if ($est!=0  && $row_Recordset1['delayapertura']<=1) {
                     GetSQLValueString(10, "int")
                 );
                 $Result1 = mysqli_query($conexionbanca, $insertSQL) or die(mysqli_error($conexionbanca));
+                        }
 
                     }
                     $g++;

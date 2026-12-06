@@ -2,6 +2,7 @@
 
 | Fecha | Tarea | Estado | Resultado |
 |-------|-------|--------|-----------|
+| 2026-06-07 | Alerta Fin Jornada y SincronizaciÃ³n | Completado | Adelantada la resoluciÃ³n de $codCarreraReal antes de la Fase 3, modificado el guard del cache RAM a 'status', configurado el sufijo " V2" de Telegram y aÃ±adida alerta por fin de jornada hÃ­pica. |
 | 2026-05-23 | BifurcaciÃ³n Selectiva de Alertas de Telegram (Bloque A) | Completado | Inyectada consulta `SELECT LIMIT 1` defensiva en `web_scraping_inh.php` antes del cierre transaccional. La alerta `"paso a estar cerrada"` fluye inalterada por red, mientras que `"se cerrÃ³ automÃ¡ticamente..."` se despacha de forma condicionada solo si el estatus en base de datos indicaba que seguÃ­a abierta, eliminando asimetrÃ­as de aviso y previniendo duplicidades operacionales. |
 | 2026-05-23 | NotificaciÃ³n en Caliente de Cambio de Estado a Cerrada (Bloque A) | Completado | Modificado `web_scraping_inh.php` (Bloque A) para alterar estrictamente la string de `despacharAlertaTelegram()` en transiciones en vivo de `1` a `2`. La alerta indica textualmente `"paso a estar cerrada"`, aislando el canal visual sin afectar la atomicidad del flag `alerta_cierre_enviada` ni los bloques de consistencia de arranque en base de datos. |
 | 2026-05-23 | InyecciÃ³n del Ejemplar Ganador en Alertas de Telegram (Bloque D) | Completado | Modificado `web_scraping_inh.php` (Bloque D) para concatenar de forma explÃ­cita la variable residente `$ganadorString` en el llamado a `despacharAlertaTelegram()`. La notificaciÃ³n a taquilla expone ahora dinÃ¡micamente el nÃºmero del competidor ganador junto al dividendo, eliminando la asimetrÃ­a informativa. |
@@ -136,4 +137,28 @@
 - **Fecha:** 2026-05-24
 - **Objetivo:** Garantizar la acumulación persistente de la presencia de carreras del día en curso, moviendo la inicialización fuera del bucle.
 - **Archivos Modificados:** web_scraping_inh.php`n- **Detalles:** Se eliminó el reseteo erróneo dentro del iterador de carreras y se posicionó la bandera de inicialización antes de la explosión del bloque de datos.
+- **Estado:** Éxito.
+
+## Tarea: Refactorización del Motor de Pre-carga Unitaria de Dividendos (web_scraping_inh.php)
+- **Fecha:** 2026-05-24
+- **Objetivo:** Destrabar la pre-carga y asegurar el registro exclusivo de dividendos para el ganador (1er lugar).
+- **Archivos Modificados:** web_scraping_inh.php`n- **Detalles:** Se reemplazó !isset por evaluación booleana, se aislaron las inserciones innecesarias y se habilitó la actualización del estatus de confirmación de cabecera a 2.
+- **Estado:** Éxito.
+
+## Tarea: Blindaje de Persistencia Multiplataforma contra Duplicación de Dividendos (web_scraping_inh.php)
+- **Fecha:** 2026-05-24
+- **Objetivo:** Prevenir duplicados lógicos en la base de datos debido a desconexiones, repoblar RAM e impedir instancias de PHP concurrentes.
+- **Archivos Modificados:** web_scraping_inh.php`n- **Detalles:** Implementación de \lock()\ para mutex compatible Linux/Windows en directorio dinámico temp. Inyección de chequeo preventivo (\SELECT COUNT\ sobre resultados_oficiales_hnac) antes del insert.
+- **Estado:** Éxito.
+
+## Tarea: Blindaje de Seguridad Física Avanzada y Consistencia de Arranque (web_scraping_inh.php)
+- **Fecha:** 2026-05-24
+- **Objetivo:** Prevenir inyecciones huérfanas en resultados, asegurar tipado estricto en BD multiplataforma, y mover la consistencia de arranque a un bloque lógico alcanzable.
+- **Archivos Modificados:** web_scraping_inh.php`n- **Detalles:** Inyección del guard de id real > 0 para los dividendos, evaluación estricta === 0 para el rowCheckDiv, y traslado del fragmento de consistencia (cierre de carreras en frío) fuera de la verificación previa, cayendo en el bloque else natural.
+- **Estado:** Éxito.
+
+## Tarea: Reparación Sintáctica Global y Balanceo de Árbol Lógico (web_scraping_inh.php)
+- **Fecha:** 2026-05-24
+- **Objetivo:** Subsanar el 'Fatal Parse Error' provocado por una llave descolgada que fracturaba el condicional de caché y dejaba la consistencia de arranque huérfana.
+- **Archivos Modificados:** web_scraping_inh.php`n- **Detalles:** Eliminación de llave excedentaria en línea ~441, anidando correctamente los Eventos C y D, y restaurando la compatibilidad cruzada del 'else' con el 'if' principal.
 - **Estado:** Éxito.
