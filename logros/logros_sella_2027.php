@@ -335,6 +335,8 @@ if ($sella27_web) {
 $sella27_games = [];
 $sella27_leagues = 0;
 $sella27_errors = 0;
+$la = 0;
+$sitelegram = 0;
 $sella27_started = sella27_vet_now();
 $sella27_cfg_start = sella27_cfg();
 sella27_log('start', 'inicio', [
