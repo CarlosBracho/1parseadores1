@@ -103,10 +103,10 @@ function ca_ya_respondido(array $msg): bool
 
 function ca_telegram(array $msg, string $respuesta): bool
 {
-    $texto = "🤖 Respuesta automática\n"
-        . 'Taquilla: ' . (string) $msg['from1'] . ' (#' . (int) $msg['id_taquilla'] . ")\n"
+    $texto = "🤖 Se respondió automáticamente\n"
+        . 'Respuesta: ' . $respuesta . "\n"
         . 'Pregunta: ' . ca_norm((string) $msg['message']) . "\n"
-        . 'Respuesta: ' . $respuesta;
+        . 'Taquilla: ' . (string) $msg['from1'] . ' (#' . (int) $msg['id_taquilla'] . ')';
 
     $ch = curl_init('https://api.telegram.org/bot' . CA_TG_TOKEN . '/sendMessage');
     curl_setopt_array($ch, [
@@ -121,10 +121,12 @@ function ca_telegram(array $msg, string $respuesta): bool
     $err = curl_error($ch);
     curl_close($ch);
 
-    if ($code !== 200) {
-        ca_log('TELEGRAM error http=' . $code . ' ' . $err);
+    $json = is_string($raw) ? json_decode($raw, true) : null;
+    if ($code !== 200 || !is_array($json) || ($json['ok'] ?? false) !== true) {
+        ca_log('TELEGRAM error http=' . $code . ' ' . $err . ' ' . (is_string($raw) ? substr($raw, 0, 160) : ''));
         return false;
     }
+    ca_log('TELEGRAM ok msg_id=' . (string) ($json['result']['message_id'] ?? '?'));
     return true;
 }
 
