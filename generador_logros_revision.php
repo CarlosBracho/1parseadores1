@@ -291,6 +291,54 @@ function gl_actor_run(array $run): array
     return ['cls' => 'muted', 'txt' => 'No identificado'];
 }
 
+/** ¿El script escribe en p3logros/p2juegos/p7histolg? */
+function gl_escribe(string $path): bool
+{
+    $src = @file_get_contents($path);
+    if (!is_string($src) || $src === '') {
+        return false;
+    }
+    return (bool) preg_match('/INSERT\s+INTO\s+p3logros|UPDATE\s+p3logros|INSERT\s+INTO\s+p2juegos|UPDATE\s+p2juegos|INSERT\s+INTO\s+p7histolg/i', $src);
+}
+
+/**
+ * Modo del generador: Producción / Auditoría / Solo auditoría.
+ *
+ * @return array{cls:string,txt:string}
+ */
+function gl_modo(array $it): array
+{
+    if ($it['tipo'] === 'Vista') {
+        return ['cls' => 'muted', 'txt' => 'Vista'];
+    }
+    if ($it['estado'] !== 'on') {
+        return ['cls' => 'muted', 'txt' => $it['estado_label']];
+    }
+    if ($it['prod']) {
+        return ['cls' => 'on', 'txt' => 'Producción'];
+    }
+    if ($it['revision'] && $it['writes']) {
+        return ['cls' => 'rev', 'txt' => 'Auditoría'];
+    }
+    if ($it['revision'] && !$it['writes']) {
+        return ['cls' => 'rev', 'txt' => 'Solo auditoría'];
+    }
+    if ($it['writes']) {
+        return ['cls' => 'rev', 'txt' => 'Auditoría'];
+    }
+    return ['cls' => 'muted', 'txt' => 'Solo lectura'];
+}
+
+function gl_modo_pill(string $txt): string
+{
+    return match ($txt) {
+        'Producción' => 'pill-on',
+        'Auditoría' => 'pill-rev',
+        'Solo auditoría' => 'pill-proc',
+        default => 'pill-off',
+    };
+}
+
 /** Primera fuente de datos declarada en el script (URL o ruta). */
 function gl_fuente_datos(string $path): string
 {
@@ -562,7 +610,10 @@ foreach ((array) glob(__DIR__ . '/logros/*.php') as $path) {
     }
     $size = (int) @filesize($path);
     $estado = gl_estado($name, $size);
-    $items[] = [
+    $writes = str_contains($lower, 'sella_2027')
+        ? (!$sellaReadonly && $id2 === 3)
+        : gl_escribe($path);
+    $item = [
         'name' => $name,
         'fuente' => gl_fuente($name),
         'tipo' => gl_tipo($path),
@@ -573,8 +624,11 @@ foreach ((array) glob(__DIR__ . '/logros/*.php') as $path) {
         'mtime' => (int) @filemtime($path),
         'prod' => in_array(strtolower($name), GL_PROD, true),
         'revision' => in_array(strtolower($name), GL_REVIEW, true),
+        'writes' => $writes,
         'url' => '/logros/' . rawurlencode($name),
     ];
+    $item['modo'] = gl_modo($item);
+    $items[] = $item;
 }
 usort($items, static fn(array $a, array $b): int => [$a['fuente'], $a['name']] <=> [$b['fuente'], $b['name']]);
 
@@ -604,12 +658,22 @@ $ctx = [
 
 $diagOk = 0;
 $diagBad = 0;
+$modoProd = 0;
+$modoAud = 0;
+$modoSolo = 0;
 foreach ($items as &$it) {
     $it['diag'] = gl_diagnostico($it, $ctx);
     if ($it['diag']['cls'] === 'ok') {
         $diagOk++;
     } elseif (in_array($it['diag']['cls'], ['bad', 'warn'], true)) {
         $diagBad++;
+    }
+    if ($it['modo']['txt'] === 'Producción') {
+        $modoProd++;
+    } elseif ($it['modo']['txt'] === 'Auditoría') {
+        $modoAud++;
+    } elseif ($it['modo']['txt'] === 'Solo auditoría') {
+        $modoSolo++;
     }
 }
 unset($it);
@@ -736,6 +800,14 @@ unset($it);
                 <?php endif; ?>
             </td>
         </tr>
+        <tr>
+            <td class="fuente">Modos</td>
+            <td>
+                <b class="ok"><?= (int) $modoProd ?></b> producción ·
+                <b class="conn"><?= (int) $modoAud ?></b> auditoría ·
+                <b class="warn"><?= (int) $modoSolo ?></b> solo auditoría
+            </td>
+        </tr>
         <tr><td class="fuente">Logros hoy / actualizados hoy / total</td><td><b><?= number_format($p3hoy) ?></b> / <b><?= number_format($p3actualHoy) ?></b> / <?= number_format($p3total) ?></td></tr>
         <tr><td class="fuente">Links de Sella (id 3)</td><td><b><?= number_format($linksCount) ?></b> caracteres</td></tr>
         <tr>
@@ -809,18 +881,23 @@ unset($it);
             <?php endforeach; ?>
             <span class="count" id="count"><?= count($items) ?> generadores</span>
         </div>
+        <div class="tools">
+            <button type="button" class="chip-btn active" data-modo="">Todos los modos</button>
+            <button type="button" class="chip-btn" data-modo="Producción">Producción (<?= (int) $modoProd ?>)</button>
+            <button type="button" class="chip-btn" data-modo="Auditoría">Auditoría (<?= (int) $modoAud ?>)</button>
+            <button type="button" class="chip-btn" data-modo="Solo auditoría">Solo auditoría (<?= (int) $modoSolo ?>)</button>
+        </div>
         <div class="scroll">
         <table id="tabla">
-            <tr><th>Generador</th><th>Fuente</th><th>Fuente de datos</th><th>Diagnóstico</th><th>Estado</th><th>Modificado</th><th></th></tr>
+            <tr><th>Generador</th><th>Fuente</th><th>Modo</th><th>Fuente de datos</th><th>Diagnóstico</th><th>Estado</th><th>Modificado</th><th></th></tr>
             <?php foreach ($items as $it): ?>
-                <tr data-fuente="<?= gl_h($it['fuente']) ?>" data-buscar="<?= gl_h(strtolower($it['name'] . ' ' . $it['fuente'])) ?>">
+                <tr data-fuente="<?= gl_h($it['fuente']) ?>" data-modo="<?= gl_h($it['modo']['txt']) ?>" data-buscar="<?= gl_h(strtolower($it['name'] . ' ' . $it['fuente'] . ' ' . $it['modo']['txt'])) ?>">
                     <td class="fuente"><?= gl_h($it['name']) ?>
-                        <?php if ($it['prod']): ?> <span class="pill pill-on">producción</span><?php endif; ?>
-                        <?php if ($it['revision']): ?> <span class="pill pill-rev">en revisión</span><?php endif; ?>
                         <?php if ($it['name'] === $generadorOficial): ?> <span class="pill pill-oficial">genera</span><?php endif; ?>
                         <?php if ($it['name'] === $creadorOficial): ?> <span class="pill pill-creador">crea</span><?php endif; ?>
                     </td>
                     <td><?= gl_h($it['fuente']) ?> <span class="muted">· <?= gl_h($it['tipo']) ?></span></td>
+                    <td><span class="pill <?= gl_h(gl_modo_pill($it['modo']['txt'])) ?>"><?= gl_h($it['modo']['txt']) ?></span></td>
                     <td class="muted" style="max-width:280px; word-break:break-all" title="<?= gl_h((string) $it['fuente_datos']) ?>">
                         <?= $it['fuente_datos'] !== '' ? gl_h(strlen($it['fuente_datos']) > 80 ? substr($it['fuente_datos'], 0, 80) . '…' : $it['fuente_datos']) : '—' ?>
                     </td>
@@ -845,27 +922,40 @@ unset($it);
 (function () {
     var q = document.getElementById('q');
     var filas = Array.prototype.slice.call(document.querySelectorAll('#tabla tr[data-buscar]'));
-    var botones = Array.prototype.slice.call(document.querySelectorAll('.chip-btn'));
+    var botonesFuente = Array.prototype.slice.call(document.querySelectorAll('.chip-btn[data-fuente]'));
+    var botonesModo = Array.prototype.slice.call(document.querySelectorAll('.chip-btn[data-modo]'));
     var contador = document.getElementById('count');
     var fuente = '';
+    var modo = '';
+
     function aplicar() {
         var texto = (q.value || '').toLowerCase().trim();
         var visibles = 0;
         filas.forEach(function (fila) {
             var okFuente = fuente === '' || fila.getAttribute('data-fuente') === fuente;
+            var okModo = modo === '' || fila.getAttribute('data-modo') === modo;
             var okTexto = texto === '' || (fila.getAttribute('data-buscar') || '').indexOf(texto) !== -1;
-            var mostrar = okFuente && okTexto;
+            var mostrar = okFuente && okModo && okTexto;
             fila.classList.toggle('hidden', !mostrar);
             if (mostrar) { visibles++; }
         });
         contador.textContent = visibles + ' generadores';
     }
+
     q.addEventListener('input', aplicar);
-    botones.forEach(function (boton) {
+    botonesFuente.forEach(function (boton) {
         boton.addEventListener('click', function () {
-            botones.forEach(function (b) { b.classList.remove('active'); });
+            botonesFuente.forEach(function (b) { b.classList.remove('active'); });
             boton.classList.add('active');
             fuente = boton.getAttribute('data-fuente') || '';
+            aplicar();
+        });
+    });
+    botonesModo.forEach(function (boton) {
+        boton.addEventListener('click', function () {
+            botonesModo.forEach(function (b) { b.classList.remove('active'); });
+            boton.classList.add('active');
+            modo = boton.getAttribute('data-modo') || '';
             aplicar();
         });
     });
