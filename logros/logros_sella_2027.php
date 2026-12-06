@@ -309,10 +309,37 @@ function sella27_diag(): void
     }
 }
 
+require_once __DIR__ . '/sella_2027_ui.php';
+
 if (isset($_GET['diag']) || (PHP_SAPI === 'cli' && in_array('--diag', $argv ?? [], true))) {
     sella27_diag();
     exit;
 }
+
+// Panel web por defecto. El scraper solo corre desde CLI o con ?run=1.
+if (PHP_SAPI !== 'cli' && !isset($_GET['run'])) {
+    sella27_panel();
+    exit;
+}
+
+$sella27_games = [];
+$sella27_leagues = 0;
+$sella27_errors = 0;
+$sella27_started = sella27_vet_now();
+$sella27_cfg_start = sella27_cfg();
+sella27_log('start', 'inicio', [
+    'base' => (string) ($sella27_cfg_start['base'] ?? ''),
+    'readonly' => !empty($sella27_cfg_start['readonly']),
+    'proxy' => !empty($sella27_cfg_start['proxy']['enabled']),
+]);
+register_shutdown_function(static function () use (&$sella27_games, &$sella27_leagues, &$sella27_errors, $sella27_started): void {
+    sella27_write_snapshot($sella27_games, $sella27_leagues, $sella27_errors, $sella27_started);
+    sella27_log('end', 'fin', [
+        'leagues' => $sella27_leagues,
+        'games' => count($sella27_games),
+        'errors' => $sella27_errors,
+    ]);
+});
 
 $inicio=fechaactualbd();
 $tiempo_inicial = microtime(true);
@@ -642,6 +669,19 @@ if ($sella27_resp['code'] !== 200) {
 //fwrite($fp, $str_datos); 
 //fclose($fp);
 $fulldatos = json_decode($result2,true); 
+$sella27_leagues++;
+$sella27_count = is_array($fulldatos) ? count($fulldatos) : 0;
+$sella27_level = ($sella27_resp['code'] === 200 && is_array($fulldatos)) ? 'info' : 'error';
+if ($sella27_level === 'error') {
+    $sella27_errors++;
+}
+sella27_log($sella27_level, 'liga', [
+    'liga' => (string) $link3,
+    'deporte' => (int) $deporte,
+    'http' => (int) $sella27_resp['code'],
+    'games' => $sella27_count,
+    'bytes' => (int) $sella27_resp['bytes'],
+]);
 //echo '<br>';
 //var_dump($fulldatos); 
 if($fulldatos<>NULL){
@@ -662,6 +702,16 @@ if($Parseo['Team']['0']['first']==0){
  $equipo1=$Parseo['Team']['1']['team_name'];
 }else{$equipo1=$Parseo['Team']['0']['team_name'];
 	$equipo2=$Parseo['Team']['1']['team_name'];}
+
+$sella27_games[] = [
+    'deporte' => (int) $deporte,
+    'deporte_nombre' => sella27_sport_name((int) $deporte),
+    'liga' => (string) $link3,
+    'equipo1' => (string) $equipo1,
+    'equipo2' => (string) $equipo2,
+    'time' => (string) ($Parseo['time'] ?? ''),
+    'odds' => $Parseo['odds']['FT'] ?? [],
+];
 
 
 
@@ -1144,6 +1194,7 @@ if ($la > 0) {
 
 
 	///.$JuegosQEstan
+	$query_Recordset1b = '';
 	if ($row_Recordset18D['Swicht'] == 3) {
 	  $query_Recordset1b = sprintf(
 		"/* PARSEADORES1 logros\logros_sella_2027.php - QUERY 15 */ SELECT Id_p2juegosp2 FROM p2juegos WHERE 
@@ -1158,9 +1209,13 @@ DESC",
 		GetSQLValueString($fechahora, "date")
 	  );
 	}
-	$Recordset1b = mysqli_query($conexionbanca, $query_Recordset1b) or die(mysqli_error($conexionbanca));
-	$row_Recordset1b = mysqli_fetch_assoc($Recordset1b);
-	$totalRows_Recordset1b = mysqli_num_rows($Recordset1b);
+	$row_Recordset1b = null;
+	$totalRows_Recordset1b = 0;
+	if ($query_Recordset1b !== '') {
+		$Recordset1b = mysqli_query($conexionbanca, $query_Recordset1b) or die(mysqli_error($conexionbanca));
+		$row_Recordset1b = mysqli_fetch_assoc($Recordset1b);
+		$totalRows_Recordset1b = mysqli_num_rows($Recordset1b);
+	}
 	$juxp = 0;
 	if ($totalRows_Recordset1b > 0) {
 
