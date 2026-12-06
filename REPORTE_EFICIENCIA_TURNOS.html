@@ -1,0 +1,846 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Eficiencia por turno — Soporte</title>
+<style>
+  body{font-family:system-ui,Segoe UI,Arial,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:24px;font-size:13px}
+  h1{font-size:22px;margin:0 0 4px}
+  h2{font-size:17px;margin:28px 0 10px;border-bottom:1px solid #1f2937;padding-bottom:6px}
+  h3{font-size:14px;margin:20px 0 8px;color:#cbd5e1}
+  .muted{color:#94a3b8}
+  .card{background:#111827;border:1px solid #1f2937;border-radius:10px;padding:14px;margin:12px 0}
+  table{border-collapse:collapse;font-size:12px;width:100%}
+  th,td{padding:5px 7px;border:1px solid #1f2937;text-align:center}
+  th{background:#0b1220;color:#94a3b8}
+  td.left{text-align:left}
+  .I{background:#7f1d4d;color:#fbcfe8}
+  .N{background:#1e3a8a;color:#bfdbfe}
+  .S{background:#374151;color:#d1d5db}
+  .X{background:#1f2937;color:#6b7280}
+  .ok{color:#34d399}.bad{color:#f87171}.warn{color:#fbbf24}
+  .wrap{overflow-x:auto}
+  .chart{display:flex;gap:2px;margin:4px 0}
+  .chart div{flex:1;text-align:center;padding:3px 0;border-radius:3px;font-size:10px}
+  .legend span{display:inline-block;margin-right:12px;padding:2px 8px;border-radius:999px;font-size:11px}
+</style>
+</head>
+<body>
+<h1>Eficiencia real por turno — ISABEL vs NAKARI</h1>
+<p class="muted">Detección de turnos reales y cambios de turno. Horas en Venezuela. Fuente: chat2.</p>
+
+<div class="legend">
+  <span class="I">ISABEL</span>
+  <span class="N">NAKARI</span>
+  <span class="S">SUPERVISOR</span>
+  <span class="X">sin actividad</span>
+</div>
+
+  <h2>Semana 1 · 2026-11-23 a 2026-11-29</h2>
+
+  <div class="card">
+    <h3>Quién respondió realmente</h3>
+    <table style="max-width:720px">
+      <tr><th>Operador</th><th>Respuestas</th><th>Mediana</th><th>% del total</th></tr>
+            <tr>
+        <td class="left">NAKARI</td>
+        <td>100</td>
+        <td>57 s</td>
+        <td>37.6%</td>
+      </tr>
+            <tr>
+        <td class="left">ISABEL</td>
+        <td>87</td>
+        <td>46 s</td>
+        <td>32.7%</td>
+      </tr>
+            <tr>
+        <td class="left">SUPERVISOR</td>
+        <td>79</td>
+        <td>54 s</td>
+        <td>29.7%</td>
+      </tr>
+          </table>
+  </div>
+
+  <div class="card">
+    <h3>Mapa real por hora (operadora que más respondió)</h3>
+    <div class="wrap">
+    <table>
+      <tr><th>Día</th><th>0h</th><th>1h</th><th>2h</th><th>3h</th><th>4h</th><th>5h</th><th>6h</th><th>7h</th><th>8h</th><th>9h</th><th>10h</th><th>11h</th><th>12h</th><th>13h</th><th>14h</th><th>15h</th><th>16h</th><th>17h</th><th>18h</th><th>19h</th><th>20h</th><th>21h</th><th>22h</th><th>23h</th></tr>
+            <tr>
+        <td class="left"><b>Lunes</b></td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="I" title="0 mensajes">I</td>
+                <td class="I" title="24 mensajes">I<br><small>24</small></td>
+                <td class="I" title="0 mensajes">I</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+              </tr>
+            <tr>
+        <td class="left"><b>Martes</b></td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="I" title="0 mensajes">I</td>
+                <td class="I" title="1 mensajes">I<br><small>1</small></td>
+                <td class="I" title="2 mensajes">I<br><small>2</small></td>
+                <td class="I" title="0 mensajes">I</td>
+                <td class="I" title="0 mensajes">I</td>
+                <td class="I" title="1 mensajes">I<br><small>1</small></td>
+                <td class="I" title="2 mensajes">I<br><small>2</small></td>
+                <td class="I" title="0 mensajes">I</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+              </tr>
+            <tr>
+        <td class="left"><b>Miércoles</b></td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="1 mensajes">·<br><small>1</small></td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="N" title="0 mensajes">N</td>
+                <td class="N" title="1 mensajes">N<br><small>1</small></td>
+                <td class="N" title="14 mensajes">N<br><small>14</small></td>
+                <td class="N" title="7 mensajes">N<br><small>7</small></td>
+                <td class="N" title="6 mensajes">N<br><small>6</small></td>
+                <td class="N" title="0 mensajes">N</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="1 mensajes">·<br><small>1</small></td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="N" title="0 mensajes">N</td>
+                <td class="N" title="4 mensajes">N<br><small>4</small></td>
+                <td class="N" title="0 mensajes">N</td>
+                <td class="X" title="0 mensajes">·</td>
+              </tr>
+            <tr>
+        <td class="left"><b>Jueves</b></td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="1 mensajes">·<br><small>1</small></td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="N" title="0 mensajes">N</td>
+                <td class="N" title="1 mensajes">N<br><small>1</small></td>
+                <td class="N" title="0 mensajes">N</td>
+                <td class="N" title="20 mensajes">N<br><small>20</small></td>
+                <td class="N" title="21 mensajes">N<br><small>21</small></td>
+                <td class="N" title="4 mensajes">N<br><small>4</small></td>
+                <td class="N" title="11 mensajes">N<br><small>11</small></td>
+                <td class="N" title="5 mensajes">N<br><small>5</small></td>
+                <td class="N" title="9 mensajes">N<br><small>9</small></td>
+                <td class="N" title="1 mensajes">N<br><small>1</small></td>
+                <td class="N" title="0 mensajes">N</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+              </tr>
+            <tr>
+        <td class="left"><b>Viernes</b></td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="I" title="0 mensajes">I</td>
+                <td class="I" title="5 mensajes">I<br><small>5</small></td>
+                <td class="I" title="11 mensajes">I<br><small>11</small></td>
+                <td class="I" title="5 mensajes">I<br><small>5</small></td>
+                <td class="I" title="3 mensajes">I<br><small>3</small></td>
+                <td class="I" title="5 mensajes">I<br><small>5</small></td>
+                <td class="I" title="2 mensajes">I<br><small>2</small></td>
+                <td class="I" title="0 mensajes">I</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+              </tr>
+            <tr>
+        <td class="left"><b>Sábado</b></td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="3 mensajes">·<br><small>3</small></td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="I" title="0 mensajes">I</td>
+                <td class="I" title="1 mensajes">I<br><small>1</small></td>
+                <td class="I" title="3 mensajes">I<br><small>3</small></td>
+                <td class="I" title="19 mensajes">I<br><small>19</small></td>
+                <td class="I" title="9 mensajes">I<br><small>9</small></td>
+                <td class="I" title="2 mensajes">I<br><small>2</small></td>
+                <td class="N" title="4 mensajes">N<br><small>4</small></td>
+                <td class="N" title="3 mensajes">N<br><small>3</small></td>
+                <td class="N" title="1 mensajes">N<br><small>1</small></td>
+                <td class="I" title="0 mensajes">I</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+              </tr>
+            <tr>
+        <td class="left"><b>Domingo</b></td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="1 mensajes">·<br><small>1</small></td>
+                <td class="N" title="0 mensajes">N</td>
+                <td class="N" title="1 mensajes">N<br><small>1</small></td>
+                <td class="N" title="2 mensajes">N<br><small>2</small></td>
+                <td class="N" title="3 mensajes">N<br><small>3</small></td>
+                <td class="N" title="4 mensajes">N<br><small>4</small></td>
+                <td class="N" title="6 mensajes">N<br><small>6</small></td>
+                <td class="N" title="12 mensajes">N<br><small>12</small></td>
+                <td class="N" title="24 mensajes">N<br><small>24</small></td>
+                <td class="N" title="8 mensajes">N<br><small>8</small></td>
+                <td class="N" title="4 mensajes">N<br><small>4</small></td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="17 mensajes">·<br><small>17</small></td>
+                <td class="X" title="0 mensajes">·</td>
+              </tr>
+          </table>
+    </div>
+    <p class="muted">I = ISABEL, N = NAKARI, · = sin respuestas. El número pequeño es la cantidad de mensajes recibidos en esa hora.</p>
+  </div>
+
+  <div class="card">
+    <h3>Turnos teóricos vs realidad</h3>
+    <table>
+      <tr><th>Día</th><th>Turno</th><th>Asignada</th><th>Mensajes</th><th>Respondió más</th><th>Estado</th></tr>
+            <tr>
+        <td class="left">Lunes</td>
+        <td>16:30</td>
+        <td>ISABEL</td>
+        <td>24</td>
+        <td>ISABEL (15)</td>
+        <td class="ok">normal</td>
+      </tr>
+            <tr>
+        <td class="left">Martes</td>
+        <td>11:00</td>
+        <td><span class="warn">sin asignar</span></td>
+        <td>3</td>
+        <td>ISABEL (3)</td>
+        <td class="warn">cambio de turno</td>
+      </tr>
+            <tr>
+        <td class="left">Martes</td>
+        <td>16:30</td>
+        <td>ISABEL</td>
+        <td>3</td>
+        <td>ISABEL (3)</td>
+        <td class="ok">normal</td>
+      </tr>
+            <tr>
+        <td class="left">Miércoles</td>
+        <td>11:00</td>
+        <td><span class="warn">sin asignar</span></td>
+        <td>28</td>
+        <td>NAKARI (14)</td>
+        <td class="warn">cambio de turno</td>
+      </tr>
+            <tr>
+        <td class="left">Miércoles</td>
+        <td>16:30</td>
+        <td>NAKARI</td>
+        <td>5</td>
+        <td>SUPERVISOR (4)</td>
+        <td class="ok">normal</td>
+      </tr>
+            <tr>
+        <td class="left">Miércoles</td>
+        <td>22:00</td>
+        <td><span class="warn">sin asignar</span></td>
+        <td>1</td>
+        <td>SUPERVISOR (1)</td>
+        <td class="ok">normal</td>
+      </tr>
+            <tr>
+        <td class="left">Jueves</td>
+        <td>11:00</td>
+        <td><span class="warn">sin asignar</span></td>
+        <td>50</td>
+        <td>NAKARI (29)</td>
+        <td class="warn">cambio de turno</td>
+      </tr>
+            <tr>
+        <td class="left">Jueves</td>
+        <td>16:30</td>
+        <td>NAKARI</td>
+        <td>22</td>
+        <td>NAKARI (12)</td>
+        <td class="ok">normal</td>
+      </tr>
+            <tr>
+        <td class="left">Jueves</td>
+        <td>22:00</td>
+        <td><span class="warn">sin asignar</span></td>
+        <td>1</td>
+        <td>SUPERVISOR (1)</td>
+        <td class="ok">normal</td>
+      </tr>
+            <tr>
+        <td class="left">Viernes</td>
+        <td>11:00</td>
+        <td>NAKARI</td>
+        <td>21</td>
+        <td>ISABEL (14)</td>
+        <td class="warn">cambio de turno</td>
+      </tr>
+            <tr>
+        <td class="left">Viernes</td>
+        <td>16:30</td>
+        <td>ISABEL</td>
+        <td>10</td>
+        <td>ISABEL (5)</td>
+        <td class="ok">normal</td>
+      </tr>
+            <tr>
+        <td class="left">Sábado</td>
+        <td>11:00</td>
+        <td>ISABEL</td>
+        <td>31</td>
+        <td>ISABEL (17)</td>
+        <td class="ok">normal</td>
+      </tr>
+            <tr>
+        <td class="left">Sábado</td>
+        <td>16:30</td>
+        <td>NAKARI</td>
+        <td>11</td>
+        <td>NAKARI (6)</td>
+        <td class="ok">normal</td>
+      </tr>
+            <tr>
+        <td class="left">Sábado</td>
+        <td>22:00</td>
+        <td><span class="warn">sin asignar</span></td>
+        <td>3</td>
+        <td>SUPERVISOR (3)</td>
+        <td class="ok">normal</td>
+      </tr>
+            <tr>
+        <td class="left">Domingo</td>
+        <td>11:00</td>
+        <td>NAKARI</td>
+        <td>22</td>
+        <td>NAKARI (11)</td>
+        <td class="ok">normal</td>
+      </tr>
+            <tr>
+        <td class="left">Domingo</td>
+        <td>16:30</td>
+        <td><span class="warn">sin asignar</span></td>
+        <td>42</td>
+        <td>NAKARI (19)</td>
+        <td class="warn">cambio de turno</td>
+      </tr>
+            <tr>
+        <td class="left">Domingo</td>
+        <td>22:00</td>
+        <td>NAKARI</td>
+        <td>18</td>
+        <td>SUPERVISOR (18)</td>
+        <td class="ok">normal</td>
+      </tr>
+          </table>
+  </div>
+
+  <div class="card">
+    <h3>Cambios de turno detectados</h3>
+          <table>
+        <tr><th>Día</th><th>Turno</th><th>Asignada</th><th>Cubrió</th><th>Mensajes</th></tr>
+                <tr>
+          <td class="left">Viernes</td>
+          <td>11:00</td>
+          <td>NAKARI</td>
+          <td class="warn">ISABEL (14)</td>
+          <td>21</td>
+        </tr>
+                <tr>
+          <td class="left">Miércoles</td>
+          <td>11:00</td>
+          <td>SIN_ASIGNAR</td>
+          <td class="warn">NAKARI (14)</td>
+          <td>28</td>
+        </tr>
+                <tr>
+          <td class="left">Jueves</td>
+          <td>11:00</td>
+          <td>SIN_ASIGNAR</td>
+          <td class="warn">NAKARI (29)</td>
+          <td>50</td>
+        </tr>
+                <tr>
+          <td class="left">Domingo</td>
+          <td>16:30</td>
+          <td>SIN_ASIGNAR</td>
+          <td class="warn">NAKARI (19)</td>
+          <td>42</td>
+        </tr>
+                <tr>
+          <td class="left">Martes</td>
+          <td>11:00</td>
+          <td>SIN_ASIGNAR</td>
+          <td class="warn">ISABEL (3)</td>
+          <td>3</td>
+        </tr>
+              </table>
+      </div>
+  <h2>Semana 2 · 2026-11-30 a 2026-12-06</h2>
+
+  <div class="card">
+    <h3>Quién respondió realmente</h3>
+    <table style="max-width:720px">
+      <tr><th>Operador</th><th>Respuestas</th><th>Mediana</th><th>% del total</th></tr>
+            <tr>
+        <td class="left">ISABEL</td>
+        <td>44</td>
+        <td>80 s</td>
+        <td>49.4%</td>
+      </tr>
+            <tr>
+        <td class="left">SUPERVISOR</td>
+        <td>23</td>
+        <td>119 s</td>
+        <td>25.8%</td>
+      </tr>
+            <tr>
+        <td class="left">NAKARI</td>
+        <td>17</td>
+        <td>81 s</td>
+        <td>19.1%</td>
+      </tr>
+            <tr>
+        <td class="left">OTRO</td>
+        <td>5</td>
+        <td>2 s</td>
+        <td>5.6%</td>
+      </tr>
+          </table>
+  </div>
+
+  <div class="card">
+    <h3>Mapa real por hora (operadora que más respondió)</h3>
+    <div class="wrap">
+    <table>
+      <tr><th>Día</th><th>0h</th><th>1h</th><th>2h</th><th>3h</th><th>4h</th><th>5h</th><th>6h</th><th>7h</th><th>8h</th><th>9h</th><th>10h</th><th>11h</th><th>12h</th><th>13h</th><th>14h</th><th>15h</th><th>16h</th><th>17h</th><th>18h</th><th>19h</th><th>20h</th><th>21h</th><th>22h</th><th>23h</th></tr>
+            <tr>
+        <td class="left"><b>Lunes</b></td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="1 mensajes">·<br><small>1</small></td>
+                <td class="X" title="1 mensajes">·<br><small>1</small></td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+              </tr>
+            <tr>
+        <td class="left"><b>Martes</b></td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="N" title="0 mensajes">N</td>
+                <td class="N" title="1 mensajes">N<br><small>1</small></td>
+                <td class="N" title="0 mensajes">N</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="N" title="0 mensajes">N</td>
+                <td class="N" title="2 mensajes">N<br><small>2</small></td>
+                <td class="N" title="0 mensajes">N</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+              </tr>
+            <tr>
+        <td class="left"><b>Miércoles</b></td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="I" title="0 mensajes">I</td>
+                <td class="I" title="4 mensajes">I<br><small>4</small></td>
+                <td class="I" title="0 mensajes">I</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="2 mensajes">·<br><small>2</small></td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+              </tr>
+            <tr>
+        <td class="left"><b>Jueves</b></td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="I" title="3 mensajes">I<br><small>3</small></td>
+                <td class="I" title="2 mensajes">I<br><small>2</small></td>
+                <td class="I" title="1 mensajes">I<br><small>1</small></td>
+                <td class="I" title="1 mensajes">I<br><small>1</small></td>
+                <td class="I" title="0 mensajes">I</td>
+                <td class="I" title="1 mensajes">I<br><small>1</small></td>
+                <td class="I" title="1 mensajes">I<br><small>1</small></td>
+                <td class="I" title="0 mensajes">I</td>
+                <td class="I" title="7 mensajes">I<br><small>7</small></td>
+                <td class="I" title="0 mensajes">I</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+              </tr>
+            <tr>
+        <td class="left"><b>Viernes</b></td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="1 mensajes">·<br><small>1</small></td>
+                <td class="I" title="0 mensajes">I</td>
+                <td class="I" title="5 mensajes">I<br><small>5</small></td>
+                <td class="I" title="1 mensajes">I<br><small>1</small></td>
+                <td class="I" title="4 mensajes">I<br><small>4</small></td>
+                <td class="N" title="2 mensajes">N<br><small>2</small></td>
+                <td class="N" title="1 mensajes">N<br><small>1</small></td>
+                <td class="N" title="1 mensajes">N<br><small>1</small></td>
+                <td class="N" title="0 mensajes">N</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+              </tr>
+            <tr>
+        <td class="left"><b>Sábado</b></td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="1 mensajes">·<br><small>1</small></td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="1 mensajes">·<br><small>1</small></td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="N" title="1 mensajes">N<br><small>1</small></td>
+                <td class="N" title="6 mensajes">N<br><small>6</small></td>
+                <td class="N" title="2 mensajes">N<br><small>2</small></td>
+                <td class="I" title="10 mensajes">I<br><small>10</small></td>
+                <td class="I" title="2 mensajes">I<br><small>2</small></td>
+                <td class="I" title="1 mensajes">I<br><small>1</small></td>
+                <td class="I" title="0 mensajes">I</td>
+                <td class="I" title="3 mensajes">I<br><small>3</small></td>
+                <td class="I" title="0 mensajes">I</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+              </tr>
+            <tr>
+        <td class="left"><b>Domingo</b></td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="1 mensajes">·<br><small>1</small></td>
+                <td class="X" title="1 mensajes">·<br><small>1</small></td>
+                <td class="X" title="1 mensajes">·<br><small>1</small></td>
+                <td class="I" title="0 mensajes">I</td>
+                <td class="I" title="3 mensajes">I<br><small>3</small></td>
+                <td class="I" title="1 mensajes">I<br><small>1</small></td>
+                <td class="I" title="2 mensajes">I<br><small>2</small></td>
+                <td class="I" title="2 mensajes">I<br><small>2</small></td>
+                <td class="I" title="5 mensajes">I<br><small>5</small></td>
+                <td class="I" title="3 mensajes">I<br><small>3</small></td>
+                <td class="I" title="4 mensajes">I<br><small>4</small></td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+                <td class="X" title="0 mensajes">·</td>
+              </tr>
+          </table>
+    </div>
+    <p class="muted">I = ISABEL, N = NAKARI, · = sin respuestas. El número pequeño es la cantidad de mensajes recibidos en esa hora.</p>
+  </div>
+
+  <div class="card">
+    <h3>Turnos teóricos vs realidad</h3>
+    <table>
+      <tr><th>Día</th><th>Turno</th><th>Asignada</th><th>Mensajes</th><th>Respondió más</th><th>Estado</th></tr>
+            <tr>
+        <td class="left">Lunes</td>
+        <td>11:00</td>
+        <td><span class="warn">sin asignar</span></td>
+        <td>2</td>
+        <td>SUPERVISOR (2)</td>
+        <td class="ok">normal</td>
+      </tr>
+            <tr>
+        <td class="left">Martes</td>
+        <td>11:00</td>
+        <td><span class="warn">sin asignar</span></td>
+        <td>2</td>
+        <td>NAKARI (2)</td>
+        <td class="warn">cambio de turno</td>
+      </tr>
+            <tr>
+        <td class="left">Martes</td>
+        <td>22:00</td>
+        <td><span class="warn">sin asignar</span></td>
+        <td>1</td>
+        <td>NAKARI (1)</td>
+        <td class="warn">cambio de turno</td>
+      </tr>
+            <tr>
+        <td class="left">Miércoles</td>
+        <td>11:00</td>
+        <td><span class="warn">sin asignar</span></td>
+        <td>4</td>
+        <td>ISABEL (4)</td>
+        <td class="warn">cambio de turno</td>
+      </tr>
+            <tr>
+        <td class="left">Miércoles</td>
+        <td>16:30</td>
+        <td>ISABEL</td>
+        <td>2</td>
+        <td>SUPERVISOR (2)</td>
+        <td class="ok">normal</td>
+      </tr>
+            <tr>
+        <td class="left">Jueves</td>
+        <td>11:00</td>
+        <td><span class="warn">sin asignar</span></td>
+        <td>4</td>
+        <td>ISABEL (3)</td>
+        <td class="warn">cambio de turno</td>
+      </tr>
+            <tr>
+        <td class="left">Jueves</td>
+        <td>16:30</td>
+        <td>ISABEL</td>
+        <td>7</td>
+        <td>ISABEL (5)</td>
+        <td class="ok">normal</td>
+      </tr>
+            <tr>
+        <td class="left">Jueves</td>
+        <td>22:00</td>
+        <td><span class="warn">sin asignar</span></td>
+        <td>5</td>
+        <td>SUPERVISOR (4)</td>
+        <td class="ok">normal</td>
+      </tr>
+            <tr>
+        <td class="left">Viernes</td>
+        <td>11:00</td>
+        <td>ISABEL</td>
+        <td>8</td>
+        <td>ISABEL (6)</td>
+        <td class="ok">normal</td>
+      </tr>
+            <tr>
+        <td class="left">Viernes</td>
+        <td>16:30</td>
+        <td>NAKARI</td>
+        <td>7</td>
+        <td>NAKARI (5)</td>
+        <td class="ok">normal</td>
+      </tr>
+            <tr>
+        <td class="left">Sábado</td>
+        <td>11:00</td>
+        <td>NAKARI</td>
+        <td>15</td>
+        <td>NAKARI (9)</td>
+        <td class="ok">normal</td>
+      </tr>
+            <tr>
+        <td class="left">Sábado</td>
+        <td>16:30</td>
+        <td>ISABEL</td>
+        <td>11</td>
+        <td>ISABEL (10)</td>
+        <td class="ok">normal</td>
+      </tr>
+            <tr>
+        <td class="left">Sábado</td>
+        <td>22:00</td>
+        <td><span class="warn">sin asignar</span></td>
+        <td>1</td>
+        <td>SUPERVISOR (1)</td>
+        <td class="ok">normal</td>
+      </tr>
+            <tr>
+        <td class="left">Domingo</td>
+        <td>11:00</td>
+        <td>ISABEL</td>
+        <td>10</td>
+        <td>ISABEL (8)</td>
+        <td class="ok">normal</td>
+      </tr>
+            <tr>
+        <td class="left">Domingo</td>
+        <td>16:30</td>
+        <td><span class="warn">sin asignar</span></td>
+        <td>10</td>
+        <td>ISABEL (5)</td>
+        <td class="warn">cambio de turno</td>
+      </tr>
+            <tr>
+        <td class="left">Domingo</td>
+        <td>22:00</td>
+        <td>ISABEL</td>
+        <td>3</td>
+        <td>SUPERVISOR (3)</td>
+        <td class="ok">normal</td>
+      </tr>
+          </table>
+  </div>
+
+  <div class="card">
+    <h3>Cambios de turno detectados</h3>
+          <table>
+        <tr><th>Día</th><th>Turno</th><th>Asignada</th><th>Cubrió</th><th>Mensajes</th></tr>
+                <tr>
+          <td class="left">Miércoles</td>
+          <td>11:00</td>
+          <td>SIN_ASIGNAR</td>
+          <td class="warn">ISABEL (4)</td>
+          <td>4</td>
+        </tr>
+                <tr>
+          <td class="left">Jueves</td>
+          <td>11:00</td>
+          <td>SIN_ASIGNAR</td>
+          <td class="warn">ISABEL (3)</td>
+          <td>4</td>
+        </tr>
+                <tr>
+          <td class="left">Domingo</td>
+          <td>16:30</td>
+          <td>SIN_ASIGNAR</td>
+          <td class="warn">ISABEL (5)</td>
+          <td>10</td>
+        </tr>
+              </table>
+      </div>
+
+<p class="muted">Generado 2026-12-06 22:18 · lógica: primer mensaje de Soporte posterior por taquilla · turnos reales suavizados a ventana de 3 h.</p>
+</body>
+</html>
