@@ -1019,9 +1019,18 @@ function tvg_poll(bool $cerrar = true, bool $persist = true, bool $prime = false
     $prev = tvg_read_json(tvg_file('snapshot.json'));
     $closings = tvg_read_json(tvg_file('cierres.json'));
     $prevStatuses = is_array($prev['statuses'] ?? null) ? $prev['statuses'] : [];
+    // Solo los IDs cerrados HOY. Los IDs de TVG (WO-8, ZIA-6) se reutilizan
+    // cada dia; los de dias anteriores no deben bloquear el cierre de hoy.
+    $hoyHst = (new DateTimeImmutable('now', new DateTimeZone('Pacific/Honolulu')))->format('Y-m-d');
     $closedIds = [];
-    foreach ((array) ($prev['closed_ids'] ?? []) as $cid) {
-        $closedIds[(string) $cid] = true;
+    foreach ($closings as $c) {
+        if (!is_array($c) || substr((string) ($c['detectedHst'] ?? ''), 0, 10) !== $hoyHst) {
+            continue;
+        }
+        $id = (string) ($c['raceId'] ?? '');
+        if ($id !== '') {
+            $closedIds[$id] = true;
+        }
     }
 
     $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));

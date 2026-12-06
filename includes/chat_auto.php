@@ -72,6 +72,33 @@ function ca_record(array $row): void
     @file_put_contents(ca_file('decisiones.jsonl'), json_encode($row, JSON_UNESCAPED_UNICODE) . "\n", FILE_APPEND | LOCK_EX);
 }
 
+function ca_activo(): bool
+{
+    return is_file(ca_file('activo'));
+}
+
+function ca_max_id(): int
+{
+    $db = ca_db();
+    $res = $db->query('SELECT COALESCE(MAX(id), 0) AS m FROM chat2');
+    $id = (int) ($res->fetch_assoc()['m'] ?? 0);
+    $res->free();
+    return $id;
+}
+
+function ca_ya_respondido(array $msg): bool
+{
+    $db = ca_db();
+    $id = (int) $msg['id'];
+    $taq = (int) $msg['id_taquilla'];
+    $st = $db->prepare("SELECT id FROM chat2 WHERE id > ? AND id_taquilla = ? AND from1 = 'Soporte' LIMIT 1");
+    $st->bind_param('ii', $id, $taq);
+    $st->execute();
+    $row = $st->get_result()->fetch_assoc();
+    $st->close();
+    return $row !== null;
+}
+
 function ca_db(): mysqli
 {
     global $conexionbanca;
@@ -448,8 +475,8 @@ function ca_procesar(array $msg, bool $enviar): array
 {
     $decision = ca_decidir($msg);
     $enviado = false;
-    if ($decision['respuesta'] !== '') {
-        if ($enviar) {
+    if ($decision['respuesta'] !== '' && $decision['tipo'] !== 'no_aplica') {
+        if ($enviar && ca_activo()) {
             $enviado = ca_enviar($msg, $decision['respuesta']);
         }
         ca_record([
@@ -521,20 +548,45 @@ function ca_once(bool $enviar): void
 {
     $state = ca_state();
     $last = (int) ($state['last_id'] ?? 0);
+    if ($last <= 0) {
+        $state['last_id'] = ca_max_id();
+        ca_state_save($state);
+        ca_log('estado inicializado en id ' . $state['last_id']);
+        echo 'Estado inicializado en id ', $state['last_id'], " (no se procesa historial)\n";
+        return;
+    }
+
     $msgs = ca_mensajes(null, $last);
     $count = 0;
+    $enviados = 0;
+    $maxPorCiclo = 20;
+
     foreach ($msgs as $m) {
-        $d = ca_procesar($m, $enviar);
         $state['last_id'] = max($last, (int) $m['id']);
         $last = (int) $state['last_id'];
-        if ($d['respuesta'] !== '') {
+
+        if (ca_ya_respondido($m)) {
+            ca_state_save($state);
+            continue;
+        }
+
+        $d = ca_procesar($m, $enviar);
+        ca_state_save($state);
+
+        if ($d['respuesta'] !== '' && $d['tipo'] !== 'no_aplica') {
             $count++;
             echo '#', $m['id'], ' ', $m['from1'], ' -> ', $d['tipo'], ': ', str_replace("\n", ' | ', $d['respuesta']),
                 $d['enviado'] ? ' [ENVIADO]' : ' [dry-run]', "\n";
         }
+        if ($d['enviado']) {
+            $enviados++;
+            if ($enviados >= $maxPorCiclo) {
+                break;
+            }
+        }
     }
-    ca_state_save($state);
-    echo 'Nuevos con respuesta: ', $count, ' (', $enviar ? 'envio real' : 'dry-run', ")\n";
+
+    echo 'Nuevos con respuesta: ', $count, ' (', $enviar ? (ca_activo() ? 'envio real' : 'envio desactivado') : 'dry-run', ")\n";
 }
 
 if (PHP_SAPI === 'cli' && isset($argv) && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
@@ -581,6 +633,7 @@ switch ($mode) {
         echo 'chat2 mensajes de usuarios: ', $total, "\n";
         echo 'ultimo id procesado: ', (int) ($state['last_id'] ?? 0), "\n";
         echo 'variante agradecimiento: ', (int) ($state['thanks_idx'] ?? 0), "\n";
+        echo 'interruptor: ', ca_activo() ? 'ACTIVO' : 'PAUSADO', "\n";
         echo 'modo: ', $enviar ? 'ENVIO REAL' : 'DRY-RUN', "\n";
         break;
 }
