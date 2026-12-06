@@ -7,12 +7,26 @@
 
 ---
 
+## Turnos reales
+
+Solo existen **dos turnos**:
+
+| Turno | Horario (Venezuela) |
+|---|---|
+| 1 | 11:00 AM – 04:30 PM |
+| 2 | 04:30 PM – 10:00 PM |
+
+De **10:00 PM a 11:00 AM** no hay turno asignado: es **fuera de horario** y responsabilidad del supervisor.
+
+---
+
 ## Regla aplicada
 
 - Si en el turno asignado a una operadora **respondió el SUPERVISOR**, se cuenta como **falla de esa operadora**.
-- Si respondió la **otra operadora**, también es un mensaje que la asignada no atendió (cobertura cruzada).
+- Si respondió la **otra operadora**, también es un mensaje que la asignada no atendió.
 - Si no hubo respuesta, es un mensaje perdido.
 - **No atendido por ella** = supervisor + otra operadora + sin respuesta.
+- Los mensajes de 10:00 PM a 11:00 AM **no se cargan a ISABEL ni a NAKARI**: son fuera de horario.
 
 ---
 
@@ -21,12 +35,12 @@
 | Operadora | Mensajes en sus turnos | Respondió ella | % propia | Supervisor (falla) | % falla sup. | Otra operadora | Sin resp. | No atendido | % no atendido | Mediana propia |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | **ISABEL** | 68 | 40 | **58,8 %** | 27 | **39,7 %** | 1 | 0 | 28 | **41,2 %** | **39 s** |
-| **NAKARI** | 99 | 37 | 37,4 % | 30 | 30,3 % | 26 | 6 | 62 | 62,6 % | 54 s |
+| **NAKARI** | 81 | 37 | 45,7 % | 12 | **14,8 %** | 26 | 6 | 44 | 54,3 % | 54 s |
 
 ### Lectura
 
-- **Por fallos de supervisor:** NAKARI tiene menos proporción (30,3 % vs 39,7 %).
-- **Por cobertura total:** ISABEL es claramente mejor (41,2 % no atendido vs 62,6 % de NAKARI).
+- **Por fallos de supervisor:** NAKARI tiene menos proporción (14,8 % vs 39,7 %).
+- **Por cobertura total:** ISABEL es mejor (41,2 % no atendido vs 54,3 % de NAKARI).
 - La diferencia está en que, cuando NAKARI falla, **26 mensajes los cubre ISABEL** y 6 quedan sin respuesta. En los turnos de ISABEL solo 1 lo cubre NAKARI y ninguno queda sin respuesta.
 - ISABEL además responde más rápido en sus propios turnos: **39 s** vs **54 s**.
 
@@ -41,38 +55,34 @@
 | Martes | 16:30 | ISABEL | 3 | 3 | 0 | 0 | 0 | cubierto |
 | Miércoles | 11:00 | Sin asignar | 28 | 0 | 7 | 17 | 4 | sin operadora |
 | Miércoles | 16:30 | NAKARI | 5 | 1 | 4 | 0 | 0 | falla: supervisor |
-| Miércoles | 22:00 | Sin asignar | 1 | 0 | 1 | 0 | 0 | sin operadora |
 | Jueves | 11:00 | Sin asignar | 50 | 0 | 4 | 33 | 13 | sin operadora |
 | Jueves | 16:30 | NAKARI | 22 | 12 | 5 | 4 | 1 | falla: supervisor |
-| Jueves | 22:00 | Sin asignar | 1 | 0 | 1 | 0 | 0 | sin operadora |
 | Viernes | 11:00 | NAKARI | 21 | 7 | 0 | 14 | 0 | cubierto (por ISABEL) |
 | Viernes | 16:30 | ISABEL | 10 | 5 | 4 | 1 | 0 | falla: supervisor |
 | Sábado | 11:00 | ISABEL | 31 | 17 | 14 | 0 | 0 | falla: supervisor |
 | Sábado | 16:30 | NAKARI | 11 | 6 | 0 | 4 | 1 | cubierto |
-| Sábado | 22:00 | Sin asignar | 3 | 0 | 3 | 0 | 0 | sin operadora |
 | Domingo | 11:00 | NAKARI | 22 | 11 | 3 | 4 | 4 | falla: supervisor |
-| Domingo | 16:30 | Sin asignar | 42 | 0 | 6 | 30 | 6 | sin operadora |
-| Domingo | 22:00 | NAKARI | 18 | 0 | 18 | 0 | 0 | falla: supervisor |
 
-**Franjas sin operadora — responsabilidad del supervisor:** 128 mensajes (30 % de la semana), sobre todo jueves 11:00 (50), domingo 16:30 (42) y miércoles 11:00 (28). El supervisor debía asignar operadora o cubrirlas, pero **solo cubrió 22 de 128 (17,2 %)**. Las operadoras cubrieron 83 fuera de su turno (64,8 %) y 23 quedaron sin respuesta (18 %). De las 79 respuestas totales del supervisor, **57 fueron fallas en turnos de operadoras y 22 cobertura de franjas sin asignar**.
+**Fuera de horario (10:00 PM – 11:00 AM):** los mensajes de esa franja no se asignan a ISABEL ni a NAKARI; son responsabilidad del supervisor.
+
+**Franjas sin operadora:** 3 mensajes el martes 11:00, 28 el miércoles 11:00 y 50 el jueves 11:00. Son responsabilidad del supervisor: debía asignar operadora o cubrirlas.
 
 ---
 
 ## Conclusión
 
-1. **ISABEL cubre mejor sus turnos**: 58,8 % de respuestas propias y 41,2 % de mensajes no atendidos por ella, frente a 37,4 % y 62,6 % de NAKARI.
-2. **NAKARI tiene menos fallos de supervisor** (30,3 % vs 39,7 %), pero eso se debe a que muchos de sus mensajes los terminó cubriendo ISABEL (26) o quedaron sin respuesta (6).
+1. **ISABEL cubre mejor sus turnos**: 58,8 % de respuestas propias y 41,2 % de mensajes no atendidos por ella, frente a 45,7 % y 54,3 % de NAKARI.
+2. **NAKARI tiene menos fallos de supervisor** (14,8 % vs 39,7 %), pero muchos de sus mensajes los terminó cubriendo ISABEL (26) o quedaron sin respuesta (6).
 3. **ISABEL es más rápida** en sus propios turnos: 39 s vs 54 s.
-4. El punto más grave no es la operadora, sino las **franjas sin asignar**: 128 mensajes (30 %) que son **responsabilidad del supervisor**. Solo cubrió 22 de 128 (17,2 %); las operadoras cubrieron 83 fuera de su turno y 23 quedaron sin respuesta.
+4. El punto más grave sigue siendo la **planificación**: 81 mensajes en franjas sin operadora (martes, miércoles y jueves 11:00) y toda la franja de 10:00 PM a 11:00 AM fuera de horario.
 
 ---
 
 ## Nota técnica
 
-La lógica de respuestas automáticas (`chat_auto`) está en **parseadores 1**:
+La página `eficiencia_respuesta_mensajes.php` ya está publicada en:
 
-- `includes/chat_auto.php` — motor.
-- `includes/chat_auto_panel.php` — panel.
-- `chat-auto.service` — daemon.
+- https://parseadores1.us.to/eficiencia_respuesta_mensajes.php
+- https://ny7.undo.it/eficiencia_respuesta_mensajes.php
 
-Usa la base de datos del servidor principal. Para publicar el panel/servicio *dentro* de ny7 (`172.233.161.9`) falta acceso SSH/FTP a ese servidor.
+Muestra solo los dos turnos, permite editar/confirmar la semana y calcula la eficiencia por fecha.
