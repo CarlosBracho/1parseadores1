@@ -38,6 +38,46 @@ function gl_age(?int $seconds): array
     return ['txt' => 'hace ' . (int) round($s / 86400) . ' d', 'cls' => 'bad'];
 }
 
+// La BD guarda HST; Venezuela es HST + 6 h.
+const GL_VET_OFFSET = 6 * 3600;
+
+/** Convierte una fecha/hora de la BD (HST) a timestamp VET. */
+function gl_vet_ts(?string $dbDateTime): ?int
+{
+    if ($dbDateTime === null || $dbDateTime === '' || str_starts_with($dbDateTime, '0000')) {
+        return null;
+    }
+    $ts = strtotime($dbDateTime . ' UTC');
+    return $ts !== false ? $ts + GL_VET_OFFSET : null;
+}
+
+function gl_vet_time(?int $vetTs): string
+{
+    return $vetTs !== null ? gmdate('H:i:s', $vetTs) : '—';
+}
+
+function gl_vet_full(?int $vetTs): string
+{
+    return $vetTs !== null ? gmdate('Y-m-d H:i:s', $vetTs) : '—';
+}
+
+/** Hoy / Ayer / 4 dic 2026, en VET. */
+function gl_vet_label(?int $vetTs, string $todayVet, string $yesterdayVet): string
+{
+    if ($vetTs === null) {
+        return '—';
+    }
+    $date = gmdate('Y-m-d', $vetTs);
+    if ($date === $todayVet) {
+        return 'Hoy';
+    }
+    if ($date === $yesterdayVet) {
+        return 'Ayer';
+    }
+    $months = [1 => 'ene', 2 => 'feb', 3 => 'mar', 4 => 'abr', 5 => 'may', 6 => 'jun', 7 => 'jul', 8 => 'ago', 9 => 'sep', 10 => 'oct', 11 => 'nov', 12 => 'dic'];
+    return (int) gmdate('j', $vetTs) . ' ' . ($months[(int) gmdate('n', $vetTs)] ?? '') . ' ' . gmdate('Y', $vetTs);
+}
+
 /** @param list<int> $vals */
 function gl_median(array $vals): ?float
 {
@@ -362,6 +402,12 @@ $p3total = (int) ($q("/* Origen: generador_logros_revision.php / p3logros total 
 $p3hoy = (int) ($q("/* Origen: generador_logros_revision.php / p3logros hoy */ SELECT COUNT(*) AS n FROM p3logros WHERE logrodtp3 >= CURDATE()")['n'] ?? 0);
 $p3actualHoy = (int) ($q("/* Origen: generador_logros_revision.php / actualizados hoy */ SELECT COUNT(*) AS n FROM p3logros WHERE logroactualdt >= CURDATE()")['n'] ?? 0);
 $p3maxProgramado = (string) ($q("/* Origen: generador_logros_revision.php / max programado */ SELECT MAX(logrodtp3) AS m FROM p3logros")['m'] ?? '');
+
+$nowDb = (string) ($q("/* Origen: generador_logros_revision.php / now */ SELECT NOW() AS now_db")['now_db'] ?? '');
+$nowTs = $nowDb !== '' ? (strtotime($nowDb . ' UTC') ?: time()) : time();
+$nowVetTs = $nowTs + GL_VET_OFFSET;
+$todayVet = gmdate('Y-m-d', $nowVetTs);
+$yesterdayVet = gmdate('Y-m-d', $nowVetTs - 86400);
 $p2hoy = (int) ($q("/* Origen: generador_logros_revision.php / p2juegos hoy */ SELECT COUNT(*) AS n FROM p2juegos WHERE iniciodtp2 >= CURDATE()")['n'] ?? 0);
 $p1total = (int) ($q("/* Origen: generador_logros_revision.php / equipos */ SELECT COUNT(*) AS n FROM p1equipos")['n'] ?? 0);
 
@@ -412,10 +458,16 @@ $avgRecent = $recentIntervals !== [] ? array_sum($recentIntervals) / count($rece
 $medRecent = gl_median($recentIntervals);
 $minRecent = $recentIntervals !== [] ? min($recentIntervals) : null;
 $maxRecent = $recentIntervals !== [] ? max($recentIntervals) : null;
-$todayRun = substr((string) ($runs[0]['ini'] ?? ''), 0, 10);
 $lastRun = $runs[0] ?? null;
+$lastRunTs = is_array($lastRun) ? gl_vet_ts((string) $lastRun['ini']) : null;
+$lastRunTime = gl_vet_time($lastRunTs);
+$lastRunLabel = gl_vet_label($lastRunTs, $todayVet, $yesterdayVet);
 $lastRunActor = is_array($lastRun) ? gl_actor_run($lastRun) : ['cls' => 'muted', 'txt' => '—'];
 $lastRunAge = gl_age(is_array($lastRun) && isset($lastRun['age_s']) ? (int) $lastRun['age_s'] : null);
+
+$lastDeliveredVet = is_array($lastDelivered) ? gl_vet_ts((string) $lastDelivered['logroactualdt']) : null;
+$lastDeliveredProgVet = is_array($lastDelivered) ? gl_vet_ts((string) $lastDelivered['logrodtp3']) : null;
+$p3maxProgramadoVet = gl_vet_ts($p3maxProgramado !== '' ? $p3maxProgramado : null);
 
 $id1 = isset($opciones[1]) ? (int) $opciones[1]['Swicht'] : -1;
 $id2 = isset($opciones[2]) ? (int) $opciones[2]['Swicht'] : -1;
@@ -619,11 +671,11 @@ unset($it);
     <div class="cards">
         <div class="card big">
             <div class="l">Última corrida</div>
-            <div class="v"><?= is_array($lastRun) ? gl_h(substr((string) $lastRun['ini'], 11, 8)) : '—' ?></div>
+            <div class="v"><?= gl_h($lastRunTime) ?> <span class="muted" style="font-size:12px">VET</span></div>
             <div class="s">
                 <?php if (is_array($lastRun)): ?>
                     <span class="pill pill-on"><?= number_format((int) $lastRun['total']) ?> logros</span>
-                    <?= gl_h(substr((string) $lastRun['ini'], 0, 10) === $todayRun ? 'Hoy' : substr((string) $lastRun['ini'], 0, 10)) ?>
+                    <?= gl_h($lastRunLabel) ?>
                     · <span class="<?= gl_h($lastRunAge['cls']) ?>"><?= gl_h($lastRunAge['txt']) ?></span>
                     · <?= gl_h($lastRunActor['txt']) ?>
                 <?php else: ?>
@@ -647,11 +699,11 @@ unset($it);
             <td class="fuente">Último logro entregado</td>
             <td>
                 <?php if ($lastDelivered): ?>
-                    <b><?= gl_h((string) $lastDelivered['logroactualdt']) ?></b>
+                    <b><?= gl_h(gl_vet_full($lastDeliveredVet)) ?> VET</b>
                     <span class="<?= gl_h($lastAge['cls']) ?>">(<?= gl_h($lastAge['txt']) ?>)</span>
                     · juego <b><?= (int) $lastDelivered['idjuegop3'] ?></b>
                     · logro <b><?= gl_h((string) $lastDelivered['logrop3']) ?></b>
-                    · programado <?= gl_h((string) $lastDelivered['logrodtp3']) ?>
+                    · programado <?= gl_h(gl_vet_full($lastDeliveredProgVet)) ?> VET
                     · <span class="<?= (int) $lastDelivered['actxp3'] === 1 ? 'ok' : 'muted' ?>"><?= (int) $lastDelivered['actxp3'] === 1 ? 'usado' : 'no usado' ?></span>
                 <?php else: ?>
                     <span class="muted">Sin entregas en los últimos 7 días</span>
@@ -669,7 +721,7 @@ unset($it);
                 <?php endif; ?>
             </td>
         </tr>
-        <tr><td class="fuente">Último logro programado</td><td><b><?= gl_h($p3maxProgramado !== '' ? $p3maxProgramado : '—') ?></b></td></tr>
+        <tr><td class="fuente">Último logro programado</td><td><b><?= gl_h(gl_vet_full($p3maxProgramadoVet)) ?> VET</b></td></tr>
         <tr>
             <td class="fuente">Frecuencia de actualización</td>
             <td>
@@ -717,14 +769,14 @@ unset($it);
     <h2>Últimas 100 corridas (agrupadas)</h2>
     <div class="scroll" style="max-height:560px; overflow-y:auto;">
     <table>
-        <tr><th>Inicio (BD)</th><th>Fin</th><th class="num">Duración</th><th class="num">Logros</th><th>Juegos</th><th class="num">Cada</th><th>Quién lo hizo</th></tr>
+        <tr><th>Inicio (VET)</th><th>Fin (VET)</th><th class="num">Duración</th><th class="num">Logros</th><th>Juegos</th><th class="num">Cada</th><th>Quién lo hizo</th></tr>
         <?php if ($runs === []): ?>
             <tr><td colspan="7" class="muted">Sin corridas en el periodo.</td></tr>
         <?php endif; ?>
-        <?php foreach ($runs as $r): $actor = gl_actor_run($r); $cada = $cadaByIni[$r['ini']] ?? null; $dur = max(0, strtotime((string) $r['fin']) - strtotime((string) $r['ini'])); ?>
+        <?php foreach ($runs as $r): $actor = gl_actor_run($r); $cada = $cadaByIni[$r['ini']] ?? null; $iniTs = gl_vet_ts((string) $r['ini']); $finTs = gl_vet_ts((string) $r['fin']); $dur = ($iniTs !== null && $finTs !== null) ? max(0, $finTs - $iniTs) : 0; $label = gl_vet_label($iniTs, $todayVet, $yesterdayVet); ?>
             <tr>
-                <td><b><?= gl_h(substr((string) $r['ini'], 0, 10) === $todayRun ? 'Hoy' : substr((string) $r['ini'], 0, 10)) ?> <?= gl_h(substr((string) $r['ini'], 11, 8)) ?></b></td>
-                <td class="muted"><?= gl_h(substr((string) $r['fin'], 11, 8)) ?></td>
+                <td><b><?= gl_h($label) ?> <?= gl_h(gl_vet_time($iniTs)) ?></b></td>
+                <td class="muted"><?= gl_h(gl_vet_time($finTs)) ?></td>
                 <td class="num"><?= (int) $dur ?> s</td>
                 <td class="num"><b><?= number_format((int) $r['total']) ?></b></td>
                 <td class="muted"><?= (int) $r['min_j'] ?>–<?= (int) $r['max_j'] ?></td>
@@ -736,6 +788,7 @@ unset($it);
     </div>
     <div class="note">
         Cada fila es una <b>corrida</b>: segundos consecutivos con actualizaciones (gap ≤ 30 s).
+        <b>Horas en VET</b> (la BD está en HST; VET = HST + 6 h).
         <b>Logros</b> = actualizaciones registradas en <code>p7histolg</code> durante esa corrida; un mismo logro puede aparecer más de una vez si cambió varias veces.
         <b>Quién lo hizo</b> se deduce por el patrón de horario del cron/alerta (la BD no guarda el origen por fila).
     </div>
