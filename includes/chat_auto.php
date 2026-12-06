@@ -27,6 +27,8 @@ require_once __DIR__ . '/../Connections/conexionbanca.php';
 const CA_POLL_SECONDS = 5;
 const CA_MAX_TICKET_DIAS = 7;
 const CA_BOT_NAME = 'BOT';
+const CA_TG_TOKEN = '5335385470:AAE0nAUC8c7ZDTPR3UPofIylv6TbkMsXGr8';
+const CA_TG_CHAT = '-1001639542248';
 const CA_REJECT = 'No puedo validar ese ticket con su taquilla. Verifique el número.';
 const CA_RESTRICTED = 'Ese ticket no está disponible para solicitud de código. Consulte con su agente.';
 const CA_THANKS = [
@@ -97,6 +99,33 @@ function ca_ya_respondido(array $msg): bool
     $row = $st->get_result()->fetch_assoc();
     $st->close();
     return $row !== null;
+}
+
+function ca_telegram(array $msg, string $respuesta): bool
+{
+    $texto = "🤖 Respuesta automática\n"
+        . 'Taquilla: ' . (string) $msg['from1'] . ' (#' . (int) $msg['id_taquilla'] . ")\n"
+        . 'Pregunta: ' . ca_norm((string) $msg['message']) . "\n"
+        . 'Respuesta: ' . $respuesta;
+
+    $ch = curl_init('https://api.telegram.org/bot' . CA_TG_TOKEN . '/sendMessage');
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => http_build_query(['chat_id' => CA_TG_CHAT, 'text' => $texto]),
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_CONNECTTIMEOUT => 3,
+        CURLOPT_TIMEOUT => 6,
+    ]);
+    $raw = curl_exec($ch);
+    $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $err = curl_error($ch);
+    curl_close($ch);
+
+    if ($code !== 200) {
+        ca_log('TELEGRAM error http=' . $code . ' ' . $err);
+        return false;
+    }
+    return true;
 }
 
 function ca_db(): mysqli
@@ -479,6 +508,9 @@ function ca_procesar(array $msg, bool $enviar): array
     if ($decision['respuesta'] !== '' && $decision['tipo'] !== 'no_aplica') {
         if ($enviar && ca_activo()) {
             $enviado = ca_enviar($msg, $decision['respuesta']);
+            if ($enviado) {
+                ca_telegram($msg, $decision['respuesta']);
+            }
         }
         ca_record([
             'id_mensaje' => (int) $msg['id'],
