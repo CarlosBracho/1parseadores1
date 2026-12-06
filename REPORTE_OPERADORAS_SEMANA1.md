@@ -54,7 +54,7 @@
 | Domingo | 16:30 | Sin asignar | 42 | 0 | 6 | 30 | 6 | sin operadora |
 | Domingo | 22:00 | NAKARI | 18 | 0 | 18 | 0 | 0 | falla: supervisor |
 
-**Franjas sin operadora:** 128 mensajes (30 % de la semana), sobre todo jueves 11:00 (50), domingo 16:30 (42) y miércoles 11:00 (28). Esas franjas las cubrieron NAKARI (62), SUPERVISOR (22) e ISABEL (21).
+**Franjas sin operadora — responsabilidad del supervisor:** 128 mensajes (30 % de la semana), sobre todo jueves 11:00 (50), domingo 16:30 (42) y miércoles 11:00 (28). El supervisor debía asignar operadora o cubrirlas, pero **solo cubrió 22 de 128 (17,2 %)**. Las operadoras cubrieron 83 fuera de su turno (64,8 %) y 23 quedaron sin respuesta (18 %). De las 79 respuestas totales del supervisor, **57 fueron fallas en turnos de operadoras y 22 cobertura de franjas sin asignar**.
 
 ---
 
@@ -63,7 +63,7 @@
 1. **ISABEL cubre mejor sus turnos**: 58,8 % de respuestas propias y 41,2 % de mensajes no atendidos por ella, frente a 37,4 % y 62,6 % de NAKARI.
 2. **NAKARI tiene menos fallos de supervisor** (30,3 % vs 39,7 %), pero eso se debe a que muchos de sus mensajes los terminó cubriendo ISABEL (26) o quedaron sin respuesta (6).
 3. **ISABEL es más rápida** en sus propios turnos: 39 s vs 54 s.
-4. El punto más grave no es la operadora, sino las **franjas sin asignar**: 30 % de los mensajes de la semana llegaron sin operadora asignada.
+4. El punto más grave no es la operadora, sino las **franjas sin asignar**: 128 mensajes (30 %) que son **responsabilidad del supervisor**. Solo cubrió 22 de 128 (17,2 %); las operadoras cubrieron 83 fuera de su turno y 23 quedaron sin respuesta.
 
 ---
 

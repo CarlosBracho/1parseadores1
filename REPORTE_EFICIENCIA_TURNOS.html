@@ -72,7 +72,9 @@
 
         <div style="margin-top:12px; padding:10px; background:#0b1220; border-radius:8px">
       <b>Lectura:</b>
-      por fallos de supervisor, ISABEL <b>39.7%</b>
+      ISABEL y NAKARI se comparan solo en sus turnos asignados. Las franjas sin operadora
+      no se cargan a ellas: son responsabilidad del supervisor.
+      Por fallos de supervisor, ISABEL <b>39.7%</b>
       vs NAKARI <b>30.3%</b>.
       Pero contando todo lo que no atendió ella (supervisor + otra + sin respuesta),
       ISABEL <b>41.2%</b> vs NAKARI <b>62.6%</b>:
@@ -292,12 +294,19 @@
   </div>
 
   <div class="card">
-    <h3>Turnos sin operadora asignada</h3>
-          <p>128 mensajes en franjas sin asignar.
-                  <span class="pill">NAKARI: 62</span>
-                  <span class="pill">SUPERVISOR: 22</span>
-                  <span class="pill">ISABEL: 21</span>
-                · sin respuesta: 23      </p>
+    <h3>Turnos sin operadora asignada — responsabilidad del supervisor</h3>
+              <table style="max-width:720px">
+        <tr><th>Concepto</th><th>Mensajes</th><th>% del total</th></tr>
+        <tr><td class="left">Mensajes en franjas sin operadora</td><td>128</td><td>100 %</td></tr>
+        <tr><td class="left">Cubiertos por el SUPERVISOR</td><td class="bad">22</td><td class="bad">17.2%</td></tr>
+        <tr><td class="left">Cubiertos por las operadoras fuera de su turno</td><td class="warn">83</td><td class="warn">64.8%</td></tr>
+        <tr><td class="left">Sin respuesta</td><td class="muted">23</td><td class="muted">18%</td></tr>
+      </table>
+      <p class="muted">
+        Estas franjas son responsabilidad del supervisor: debía asignar operadora o cubrirlas.
+        Solo cubrió 22 de 128 (17.2 %).
+        De sus 79 respuestas totales, 57 fueron fallas en turnos de operadoras y 22 cobertura de franjas sin asignar.
+      </p>
       </div>
 
   <div class="card">
@@ -545,7 +554,9 @@
 
         <div style="margin-top:12px; padding:10px; background:#0b1220; border-radius:8px">
       <b>Lectura:</b>
-      por fallos de supervisor, ISABEL <b>26.8%</b>
+      ISABEL y NAKARI se comparan solo en sus turnos asignados. Las franjas sin operadora
+      no se cargan a ellas: son responsabilidad del supervisor.
+      Por fallos de supervisor, ISABEL <b>26.8%</b>
       vs NAKARI <b>18.2%</b>.
       Pero contando todo lo que no atendió ella (supervisor + otra + sin respuesta),
       ISABEL <b>29.3%</b> vs NAKARI <b>36.4%</b>:
@@ -753,13 +764,19 @@
   </div>
 
   <div class="card">
-    <h3>Turnos sin operadora asignada</h3>
-          <p>29 mensajes en franjas sin asignar.
-                  <span class="pill">NAKARI: 3</span>
-                  <span class="pill">ISABEL: 13</span>
-                  <span class="pill">SUPERVISOR: 8</span>
-                  <span class="pill">OTRO: 5</span>
-                · sin respuesta: 0      </p>
+    <h3>Turnos sin operadora asignada — responsabilidad del supervisor</h3>
+              <table style="max-width:720px">
+        <tr><th>Concepto</th><th>Mensajes</th><th>% del total</th></tr>
+        <tr><td class="left">Mensajes en franjas sin operadora</td><td>29</td><td>100 %</td></tr>
+        <tr><td class="left">Cubiertos por el SUPERVISOR</td><td class="bad">8</td><td class="bad">27.6%</td></tr>
+        <tr><td class="left">Cubiertos por las operadoras fuera de su turno</td><td class="warn">21</td><td class="warn">72.4%</td></tr>
+        <tr><td class="left">Sin respuesta</td><td class="muted">0</td><td class="muted">0%</td></tr>
+      </table>
+      <p class="muted">
+        Estas franjas son responsabilidad del supervisor: debía asignar operadora o cubrirlas.
+        Solo cubrió 8 de 29 (27.6 %).
+        De sus 23 respuestas totales, 15 fueron fallas en turnos de operadoras y 8 cobertura de franjas sin asignar.
+      </p>
       </div>
 
   <div class="card">
@@ -972,6 +989,6 @@
     <p class="muted">I = ISABEL, N = NAKARI, S = supervisor, · = sin respuestas. El número pequeño es la cantidad de mensajes recibidos en esa hora.</p>
   </div>
 
-<p class="muted">Generado 2026-12-06 22:24 · lógica: primer mensaje de Soporte posterior por taquilla · supervisor en turno asignado = falla de la operadora.</p>
+<p class="muted">Generado 2026-12-06 22:27 · lógica: primer mensaje de Soporte posterior por taquilla · supervisor en turno asignado = falla de la operadora.</p>
 </body>
 </html>
