@@ -369,8 +369,11 @@ function ca_restriccion(string $canal, int $codTaquilla, string $fecha, string $
         return 'fecha_anterior';
     }
 
-    // Americanas: limite de minutos desde la venta (tie_reclamo; 0 = sin limite).
-    if ($canal === 'americanas' && $tie > 0 && $fecha !== '' && $hora !== '') {
+    // Americanas: limite de minutos desde la venta (tie_reclamo; 0 = 180 por defecto).
+    if ($canal === 'americanas' && $fecha !== '' && $hora !== '') {
+        if ($tie <= 0) {
+            $tie = 180;
+        }
         $tz = new DateTimeZone('Pacific/Honolulu');
         try {
             $venta = new DateTimeImmutable($fecha . ' ' . $hora, $tz);
