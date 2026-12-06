@@ -25,7 +25,6 @@ declare(strict_types=1);
 require_once __DIR__ . '/../Connections/conexionbanca.php';
 
 const CA_POLL_SECONDS = 5;
-const CA_MAX_TICKET_DIAS = 7;
 const CA_BOT_NAME = 'BOT';
 const CA_TG_TOKEN = '5335385470:AAE0nAUC8c7ZDTPR3UPofIylv6TbkMsXGr8';
 const CA_TG_CHAT = '-1001639542248';
@@ -260,7 +259,7 @@ function ca_buscar(string $canal, string $ticket): ?array
     $db = ca_db();
 
     if ($canal === 'americanas') {
-        $st = $db->prepare("SELECT v.ticket, v.ser_venta AS ser, v.id_usuario, v.fec_venta AS fecha,
+        $st = $db->prepare("SELECT v.ticket, v.ser_venta AS ser, v.id_usuario, v.fec_venta AS fecha, v.hor_venta AS hora,
                 c.nom_hipodromo, c.num_carrera
             FROM venta v
             LEFT JOIN carrera c ON c.cod_carrera = v.cod_carrera
@@ -273,11 +272,12 @@ function ca_buscar(string $canal, string $ticket): ?array
         $st->close();
         if ($filas === []) { return null; }
         return ['modulo' => 'americanas', 'ser' => (string) $filas[0]['ser'], 'id_usuario' => (int) $filas[0]['id_usuario'],
-            'fecha' => (string) $filas[0]['fecha'], 'filas' => $filas];
+            'fecha' => (string) $filas[0]['fecha'], 'hora' => (string) $filas[0]['hora'], 'filas' => $filas];
     }
 
     if ($canal === 'nacionales') {
-        $st = $db->prepare("SELECT vh.ticket_hnac AS ticket, vh.ser_venta_hnac AS ser, vh.id_usuario, vh.fec_venta_hnac AS fecha,
+        $st = $db->prepare("SELECT vh.ticket_hnac AS ticket, vh.ser_venta_hnac AS ser, vh.id_usuario,
+                vh.fec_venta_hnac AS fecha, vh.hor_venta_hnac AS hora,
                 hh.nom_hipodromo_hnac AS nom_hipodromo, ch.num_carrera_hnac AS num_carrera
             FROM venta_hnac vh
             LEFT JOIN carrera_hnac ch ON ch.cod_carrera_hnac = vh.cod_carrera_hnac
@@ -291,7 +291,7 @@ function ca_buscar(string $canal, string $ticket): ?array
         $st->close();
         if ($filas === []) { return null; }
         return ['modulo' => 'nacionales', 'ser' => (string) $filas[0]['ser'], 'id_usuario' => (int) $filas[0]['id_usuario'],
-            'fecha' => (string) $filas[0]['fecha'], 'filas' => $filas];
+            'fecha' => (string) $filas[0]['fecha'], 'hora' => (string) $filas[0]['hora'], 'filas' => $filas];
     }
 
     if ($canal === 'animalitos') {
@@ -330,38 +330,60 @@ function ca_buscar(string $canal, string $ticket): ?array
 /**
  * Motivo de restriccion o null si puede darse el codigo.
  */
-function ca_restriccion(string $canal, int $codTaquilla, string $fecha): ?string
+function ca_restriccion(string $canal, int $codTaquilla, string $fecha, string $hora): ?string
 {
+    // Animalitos y Parley: el panel permite tickets de dias anteriores.
     if ($canal !== 'americanas' && $canal !== 'nacionales') {
         return null;
     }
+
     $db = ca_db();
+    $tie = 0;
+
     if ($canal === 'americanas') {
-        $st = $db->prepare('SELECT sino_codtic, tic_caduca FROM taquilla_opc_ame WHERE cod_taquilla = ? LIMIT 1');
+        $st = $db->prepare('SELECT sino_codtic, tie_reclamo FROM taquilla_opc_ame WHERE cod_taquilla = ? LIMIT 1');
         $st->bind_param('i', $codTaquilla);
         $st->execute();
         $r = $st->get_result()->fetch_assoc();
         $st->close();
-        if (!$r) { return null; }
-        if ((int) $r['sino_codtic'] === 1) { return 'sino_codtic'; }
-        $dias = (int) $r['tic_caduca'];
+        if ($r) {
+            if ((int) $r['sino_codtic'] === 1) {
+                return 'sino_codtic';
+            }
+            $tie = (int) $r['tie_reclamo'];
+        }
     } else {
-        $st = $db->prepare('SELECT sino_codtic, sino_codtich, tic_caduca_hnac FROM taquilla_opc_hnac WHERE cod_taquilla = ? LIMIT 1');
+        $st = $db->prepare('SELECT sino_codtic, sino_codtich FROM taquilla_opc_hnac WHERE cod_taquilla = ? LIMIT 1');
         $st->bind_param('i', $codTaquilla);
         $st->execute();
         $r = $st->get_result()->fetch_assoc();
         $st->close();
-        if (!$r) { return null; }
-        if ((int) $r['sino_codtic'] === 1 || (int) $r['sino_codtich'] === 1) { return 'sino_codtic'; }
-        $dias = (int) $r['tic_caduca_hnac'];
-    }
-    if ($dias <= 0) { $dias = CA_MAX_TICKET_DIAS; }
-    if ($fecha !== '') {
-        $ts = strtotime($fecha);
-        if ($ts !== false && (time() - $ts) > $dias * 86400) {
-            return 'caducado';
+        if ($r && ((int) $r['sino_codtic'] === 1 || (int) $r['sino_codtich'] === 1)) {
+            return 'sino_codtic';
         }
     }
+
+    // El panel solo entrega codigo de tickets vendidos HOY.
+    $hoy = fechaactualbd();
+    if ($fecha !== '' && $fecha !== $hoy) {
+        return 'fecha_anterior';
+    }
+
+    // Americanas: limite de minutos desde la venta (tie_reclamo; 0 = sin limite).
+    if ($canal === 'americanas' && $tie > 0 && $fecha !== '' && $hora !== '') {
+        $tz = new DateTimeZone('Pacific/Honolulu');
+        try {
+            $venta = new DateTimeImmutable($fecha . ' ' . $hora, $tz);
+            $ahora = new DateTimeImmutable('now', $tz);
+            $minutos = ($ahora->getTimestamp() - $venta->getTimestamp()) / 60;
+            if ($minutos > $tie) {
+                return 'tiempo';
+            }
+        } catch (Throwable $e) {
+            return 'tiempo';
+        }
+    }
+
     return null;
 }
 
@@ -451,7 +473,7 @@ function ca_decidir(array $msg): array
             return ['tipo' => 'rechazo', 'respuesta' => CA_REJECT, 'motivo' => 'ticket ajeno', 'canal' => $canal, 'ticket' => $ticket, 'codigo' => ''];
         }
 
-        $motivo = ca_restriccion($canal, (int) $dueno['cod_taquilla'], (string) $datos['fecha']);
+        $motivo = ca_restriccion($canal, (int) $dueno['cod_taquilla'], (string) $datos['fecha'], (string) ($datos['hora'] ?? ''));
         if ($motivo !== null) {
             return ['tipo' => 'restringido', 'respuesta' => CA_RESTRICTED, 'motivo' => $motivo, 'canal' => $canal, 'ticket' => $ticket, 'codigo' => ''];
         }
