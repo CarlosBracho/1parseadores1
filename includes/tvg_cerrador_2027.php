@@ -509,14 +509,21 @@ function tvg_db_enrich(array &$closings): array
         $postTs = (int) ($c['postTs'] ?? 0);
 
         if ($ec === 0 && $dbTs > 0) {
-            if ($detTs > 0) {
+            if (($c['detectedAprox'] ?? false) !== true && $detTs > 0) {
                 $c['db_delta'] = $dbTs - $detTs;
                 $c['db_coincide'] = abs($c['db_delta']) <= TVG_DB_TOLERANCE;
             }
-            if ($postTs > 0) {
+            if (($c['detectedAprox'] ?? false) !== true && $postTs > 0) {
                 $c['db_delta_post'] = $dbTs - $postTs;
                 $c['db_coincide_post'] = abs($c['db_delta_post']) <= TVG_DB_TOLERANCE;
             }
+        }
+        if (($c['detectedAprox'] ?? false) === true) {
+            // Sin señal de TVG: no hay antes/después medible.
+            $c['db_delta'] = null;
+            $c['db_coincide'] = null;
+            $c['db_delta_post'] = null;
+            $c['db_coincide_post'] = null;
         }
         ca_apply($c, 'TVG', time());
     }
@@ -1250,11 +1257,13 @@ if (PHP_SAPI === 'cli') {
         $estadoPrevio = null;
         $ultimoLatido = 0;
         $gateActiva = true;
+        $primera = true;
         usleep((int) (TVG_OFFSET * 1000000));
         while (true) {
             $t = microtime(true);
 
-            // Puerta: solo trabajar si el SISTEMA (mtp_tvg=1) tiene carreras a < 10 min.
+            // Puerta: solo CERRAR si el SISTEMA (mtp_tvg=1) tiene carreras a < 10 min.
+            // La auditoria del feed sigue aunque la puerta este cerrada.
             $gate = ws_gate(600, 120, true);
             if (!$gate['active']) {
                 $gateActiva = false;
@@ -1267,15 +1276,38 @@ if (PHP_SAPI === 'cli') {
                 } else {
                     tvg_watcher_state(true, (int) $dormir);
                 }
+
+                // Auditoria sin cierre: registra los cierres que ocurran en la pausa.
+                $resumen = 'pausado';
+                $ok = false;
+                $lock = ws_lock(6000);
+                if ($lock !== null) {
+                    try {
+                        $s = tvg_poll(false, true, $primera);
+                        $primera = false;
+                        $ok = true;
+                        if ($s['new_closings'] > 0) {
+                            tvg_log('Nuevos cierres (auditoria): ' . $s['new_closings'] . ' (log=' . $s['closings'] . ')');
+                        }
+                        $resumen = 'auditoria tracks=' . $s['tracks'] . ' races=' . $s['total']
+                            . ' api=' . $s['api_ms'] . 'ms nuevos=' . $s['new_closings'];
+                    } catch (Throwable $e) {
+                        tvg_log('ERROR auditoria: ' . $e->getMessage());
+                        $resumen = 'ERROR ' . $e->getMessage();
+                    }
+                    ws_unlock($lock);
+                    ws_record('tvg', (int) round((microtime(true) - $t) * 1000), $ok);
+                }
+
                 if ($t - $ultimoLatido >= 60) {
-                    echo '[TVG] pausado | sin carreras del sistema a <10 min'
-                        . (is_array($gate['next']) ? ' | proxima ' . $gate['next']['hora'] . ' ' . $gate['next']['nom_hipodromo'] : '') . "\n";
+                    echo '[TVG] pausado (auditando) | ' . $resumen . "\n";
                     $ultimoLatido = $t;
                 }
-                usleep((int) ($dormir * 1000000));
+                usleep(30 * 1000000);
                 continue;
             }
-            $prime = !$gateActiva;
+            $prime = $primera;
+            $primera = false;
             $gateActiva = true;
 
             $activa = true;
@@ -1545,7 +1577,7 @@ function tvg_ui_cierres(array $closings): string
             $dbClosed = ($c['db_closed'] ?? false) === true;
             ?>
             <tr>
-                <td><?= tvg_h(ca_dia_hora_ve($c)) ?></td>
+                <td><?= ($c['detectedAprox'] ?? false) === true ? '≈ ' : '' ?><?= tvg_h(ca_dia_hora_ve($c)) ?></td>
                 <td><?= tvg_h((string) ($c['track'] ?? '')) ?> <span class="muted"><?= tvg_h((string) ($c['trackCode'] ?? '')) ?></span></td>
                 <td class="num"><?= (int) ($c['raceNumber'] ?? 0) ?></td>
                 <td><?= tvg_h((string) ($c['prevStatusLabel'] ?? '')) ?> → <?= tvg_h((string) ($c['newStatusLabel'] ?? '')) ?></td>
