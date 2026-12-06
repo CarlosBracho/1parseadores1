@@ -453,7 +453,8 @@ function ca_enviar(array $msg, string $respuesta): bool
     try {
         $st = $db->prepare("INSERT INTO chat2 (from1, to1, message, sentdate, senttime, recd, id_taquilla, tipo, nom_sup)
             VALUES ('Soporte', ?, ?, ?, ?, 0, ?, 0, ?)");
-        $st->bind_param('ssssis', $to, $respuesta, $fecha, $hora, $idTaq, CA_BOT_NAME);
+        $bot = CA_BOT_NAME;
+        $st->bind_param('ssssis', $to, $respuesta, $fecha, $hora, $idTaq, $bot);
         $st->execute();
         $st->close();
 
@@ -593,7 +594,7 @@ if (PHP_SAPI === 'cli' && isset($argv) && realpath($_SERVER['SCRIPT_FILENAME'] ?
 $enviar = in_array('--enviar', $argv, true);
 $mode = '--status';
 foreach ($argv as $arg) {
-    if (str_starts_with($arg, '--')) { $mode = $arg; }
+    if (str_starts_with($arg, '--') && $arg !== '--enviar') { $mode = $arg; }
 }
 
 if (PHP_SAPI !== 'cli') {
