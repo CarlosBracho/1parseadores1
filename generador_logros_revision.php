@@ -201,6 +201,13 @@ function gl_diagnostico(array $it, array $ctx): array
             $motivos[] = 'sin sesión local (runner en pc01)';
             $cls = 'bad';
         }
+        if ($ctx['session_exists'] && $ctx['session_export_age'] !== null) {
+            $dias = (int) floor($ctx['session_export_age'] / 86400);
+            $motivos[] = 'sesión exportada hace ' . ($dias > 0 ? $dias . ' d' : gl_age($ctx['session_export_age'])['txt']);
+            if ($ctx['session_export_age'] > 7 * 86400) {
+                $cls = $cls === 'bad' ? 'bad' : 'warn';
+            }
+        }
         if ($ctx['id2'] !== 3) {
             $motivos[] = 'no es el creador oficial (id2=' . $ctx['id2'] . ')';
         }
@@ -596,7 +603,8 @@ if (is_array($sellaSession)) {
 }
 
 // Inventario
-const GL_PROD = ['logros_sella.php', 'logros_sella_futbol.php', 'logros_sella_solohockey.php', 'parley.la_logros.php', 'winingbet.php'];
+// Solo el generador que está en producción ahora. El resto queda en auditoría.
+const GL_PROD = ['parley.la_logros.php'];
 const GL_REVIEW = ['logros_sella_2027.php', 'parley.la_logros2.php', 'wuao.site.php', 'wuao.site nba mobile .php'];
 $items = [];
 foreach ((array) glob(__DIR__ . '/logros/*.php') as $path) {
@@ -646,6 +654,13 @@ $ctx = [
     'session_exists' => is_file($sellaSessionPath),
     'session_age' => is_file($sellaSessionPath) ? max(0, time() - (int) filemtime($sellaSessionPath)) : null,
     'session_count' => count($sellaSessionNames),
+    'session_export_age' => (static function () use ($sellaSession): ?int {
+        if (!is_array($sellaSession) || empty($sellaSession['exported_at'])) {
+            return null;
+        }
+        $ts = strtotime((string) $sellaSession['exported_at']);
+        return $ts !== false ? max(0, time() - $ts) : null;
+    })(),
     'readonly' => $sellaReadonly,
     'base' => $sellaBase,
     'byleague' => $sellaByLeague,
