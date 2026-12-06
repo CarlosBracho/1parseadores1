@@ -322,6 +322,26 @@ if (defined('SELLA27_PANEL_ONLY')) {
     exit;
 }
 
+// Seguridad: no ejecutar si la sesión JSON tiene más de 7 días.
+$sella27_cfg_age = sella27_cfg();
+$sella27_cookie_file = (string) ($sella27_cfg_age['cookie_file'] ?? '');
+if ($sella27_cookie_file !== '' && str_ends_with($sella27_cookie_file, '.json') && is_file($sella27_cookie_file)) {
+    $sella27_sess_raw = json_decode((string) @file_get_contents($sella27_cookie_file), true);
+    if (is_array($sella27_sess_raw) && !empty($sella27_sess_raw['exported_at'])) {
+        $sella27_exported = strtotime((string) $sella27_sess_raw['exported_at']);
+        if ($sella27_exported !== false && (time() - $sella27_exported) > 7 * 86400) {
+            sella27_log('error', 'sesion vencida', ['exported_at' => $sella27_sess_raw['exported_at']]);
+            $sella27_msg = 'Sesión de Sella vencida (más de 7 días). Renueva el login en pc01 y sube sella_2027_session.json.';
+            if (PHP_SAPI === 'cli') {
+                fwrite(STDERR, $sella27_msg . "\n");
+            } else {
+                echo '<p style="color:#f87171;font-family:system-ui">' . sella27_h($sella27_msg) . '</p>';
+            }
+            exit(2);
+        }
+    }
+}
+
 // En web, envolver la salida del scraper en una página simple con enlace al panel.
 $sella27_web = PHP_SAPI !== 'cli';
 if ($sella27_web) {
@@ -345,7 +365,10 @@ sella27_log('start', 'inicio', [
     'proxy' => !empty($sella27_cfg_start['proxy']['enabled']),
 ]);
 register_shutdown_function(static function () use (&$sella27_games, &$sella27_leagues, &$sella27_errors, $sella27_started): void {
-    sella27_write_snapshot($sella27_games, $sella27_leagues, $sella27_errors, $sella27_started);
+    // Fuera de la ventana de la alerta no se toca el snapshot anterior.
+    if ($sella27_leagues > 0) {
+        sella27_write_snapshot($sella27_games, $sella27_leagues, $sella27_errors, $sella27_started);
+    }
     sella27_log('end', 'fin', [
         'leagues' => $sella27_leagues,
         'games' => count($sella27_games),
@@ -702,8 +725,25 @@ if($fulldatos<>NULL){
 echo '<br>';
 $x=0;
 foreach($fulldatos as $Parseo) {
-	
-	
+	if (!isset($Parseo['Team']['0'], $Parseo['Team']['1'])) {
+		continue;
+	}
+	if (!isset($Parseo['odds']) || !is_array($Parseo['odds'])) {
+		$Parseo['odds'] = [];
+	}
+	foreach (['FT', 'HT'] as $periodo) {
+		if (!isset($Parseo['odds'][$periodo]) || !is_array($Parseo['odds'][$periodo])) {
+			$Parseo['odds'][$periodo] = [];
+		}
+		foreach (['1', '2', '3', '4', '5', '6', '7', '8', '9', '14', '15', '16', '17', '18', '19'] as $clave) {
+			if (!isset($Parseo['odds'][$periodo][$clave]) || !is_array($Parseo['odds'][$periodo][$clave])) {
+				$Parseo['odds'][$periodo][$clave] = ['odd' => '', 'factor' => ''];
+			}
+		}
+	}
+	$Parseo['time'] = (string) ($Parseo['time'] ?? '');
+	$idjuego = 0;
+
 	$sacocompeticion= explode('/', $link3);
 $competicion=$sacocompeticion[2];
 
@@ -795,11 +835,11 @@ echo $Parseo['time'].'<br>'.'<br>';
 		$runline2=$Parseo['odds']['FT']['4']['odd']; $runline2factor=$Parseo['odds']['FT']['4']['factor'];
 		
 		//// medio tiempo 
-		$ml15=$Parseo['odds']['HT']['1']['odd']; $ml25=$Parseo['odds']['HT']['2']['odd'];
-		$runline15=$Parseo['odds']['HT']['3']['odd']; $runline15factor=$Parseo['odds']['HT']['3']['factor'];
-		$runline25=$Parseo['odds']['HT']['4']['odd']; $runline25factor=$Parseo['odds']['HT']['4']['factor'];
-		$altalogro5=$Parseo['odds']['HT']['5']['odd']; $altafactor5=$Parseo['odds']['HT']['5']['factor'];
-		$bajalogro5=$Parseo['odds']['HT']['6']['odd']; $bajafactor5=$Parseo['odds']['HT']['6']['factor'];
+		$ml15=$Parseo['odds']['HT']['1']['odd'] ?? ''; $ml25=$Parseo['odds']['HT']['2']['odd'] ?? '';
+		$runline15=$Parseo['odds']['HT']['3']['odd'] ?? ''; $runline15factor=$Parseo['odds']['HT']['3']['factor'] ?? '';
+		$runline25=$Parseo['odds']['HT']['4']['odd'] ?? ''; $runline25factor=$Parseo['odds']['HT']['4']['factor'] ?? '';
+		$altalogro5=$Parseo['odds']['HT']['5']['odd'] ?? ''; $altafactor5=$Parseo['odds']['HT']['5']['factor'] ?? '';
+		$bajalogro5=$Parseo['odds']['HT']['6']['odd'] ?? ''; $bajafactor5=$Parseo['odds']['HT']['6']['factor'] ?? '';
 		
 
 		echo '<br>'.$equipo1.' ML '.$ml1.' RUNLINE '.$runline1.' factor '.$runline1factor.' ALTA '.$altalogro.' factor '.$altafactor.'<br>';
@@ -820,11 +860,11 @@ echo $Parseo['time'].'<br>'.'<br>';
 		$runline2=$Parseo['odds']['FT']['4']['odd']; $runline2factor=$Parseo['odds']['FT']['4']['factor'];
 		
 		//// medio tiempo 
-		$ml15=$Parseo['odds']['HT']['1']['odd']; $ml25=$Parseo['odds']['HT']['2']['odd'];
-		$runline15=$Parseo['odds']['HT']['3']['odd']; $runline15factor=$Parseo['odds']['HT']['3']['factor'];
-		$runline25=$Parseo['odds']['HT']['4']['odd']; $runline25factor=$Parseo['odds']['HT']['4']['factor'];
-		$altalogro5=$Parseo['odds']['HT']['5']['odd']; $altafactor5=$Parseo['odds']['HT']['5']['factor'];
-		$bajalogro5=$Parseo['odds']['HT']['6']['odd']; $bajafactor5=$Parseo['odds']['HT']['6']['factor'];
+		$ml15=$Parseo['odds']['HT']['1']['odd'] ?? ''; $ml25=$Parseo['odds']['HT']['2']['odd'] ?? '';
+		$runline15=$Parseo['odds']['HT']['3']['odd'] ?? ''; $runline15factor=$Parseo['odds']['HT']['3']['factor'] ?? '';
+		$runline25=$Parseo['odds']['HT']['4']['odd'] ?? ''; $runline25factor=$Parseo['odds']['HT']['4']['factor'] ?? '';
+		$altalogro5=$Parseo['odds']['HT']['5']['odd'] ?? ''; $altafactor5=$Parseo['odds']['HT']['5']['factor'] ?? '';
+		$bajalogro5=$Parseo['odds']['HT']['6']['odd'] ?? ''; $bajafactor5=$Parseo['odds']['HT']['6']['factor'] ?? '';
 		
 
 	
