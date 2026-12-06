@@ -493,6 +493,8 @@ $runs = $qa("/* Origen: generador_logros_revision.php / corridas */ WITH secs AS
     ORDER BY ini DESC
     LIMIT 100");
 
+$rank3d = $q("/* Origen: generador_logros_revision.php / ranking 3d */ SELECT COUNT(*) AS updates, COUNT(DISTINCT idjuegop7) AS juegos, COUNT(DISTINCT tipojugadap7) AS tipos, MIN(logroactualdtp7) AS desde, MAX(logroactualdtp7) AS hasta FROM p7histolg WHERE Id_p7logrosp7 > (SELECT MAX(Id_p7logrosp7) FROM p7histolg) - 500000 AND logroactualdtp7 >= CURDATE() - INTERVAL 3 DAY");
+
 $cadaByIni = [];
 $runIntervals = [];
 $prevIni = null;
@@ -693,6 +695,144 @@ foreach ($items as &$it) {
 }
 unset($it);
 
+// Ranking comparativo (misma idea que cerradores_en_revision.php).
+$ranking = [];
+foreach ($items as $it) {
+    $name = $it['name'];
+    $modo = $it['modo']['txt'];
+    $diagCls = $it['diag']['cls'];
+    $esOficial = $name === $generadorOficial || $name === $creadorOficial;
+
+    $nota = 0;
+    if ($modo === 'Producción') {
+        $nota += 40;
+    } elseif ($modo === 'Auditoría') {
+        $nota += 25;
+    } elseif ($modo === 'Solo auditoría') {
+        $nota += 20;
+    }
+    if ($diagCls === 'ok') {
+        $nota += 30;
+    } elseif ($diagCls === 'warn') {
+        $nota += 15;
+    }
+    if ($esOficial) {
+        $nota += 10;
+        if ($lastRunAge['cls'] === 'ok') {
+            $nota += 20;
+        } elseif ($lastRunAge['cls'] === 'warn') {
+            $nota += 10;
+        }
+    } elseif ($modo === 'Solo auditoría' && is_array($sellaSession)) {
+        $nota += 10;
+    }
+    $nota = max(0, min(100, $nota));
+
+    $updates = $esOficial && is_array($rank3d) ? (int) $rank3d['updates'] : null;
+    $juegos = $esOficial && is_array($rank3d) ? (int) $rank3d['juegos'] : null;
+    $cada = $esOficial && $avgRecent !== null ? $avgRecent / 60 : null;
+
+    $ultima = '—';
+    if ($esOficial) {
+        $ultima = $lastRunLabel . ' ' . $lastRunTime;
+    } elseif ($name === 'logros_sella_2027.php' && is_array($sellaSession)) {
+        $age = $ctx['session_export_age'] ?? null;
+        $ultima = $age !== null ? 'sesión ' . gl_age($age)['txt'] : 'sesión';
+    } else {
+        $al = $alertas[$name] ?? null;
+        if (is_array($al) && isset($al['age_s']) && $al['age_s'] !== null) {
+            $ultima = 'alerta #' . (int) $al['Idalertas'] . ' ' . gl_age((int) $al['age_s'])['txt'];
+        }
+    }
+
+    $salud = match ($diagCls) {
+        'ok' => ['cls' => 'ok', 'txt' => 'OK'],
+        'warn' => ['cls' => 'warn', 'txt' => 'Revisar'],
+        'bad' => ['cls' => 'bad', 'txt' => 'Falla'],
+        default => ['cls' => 'muted', 'txt' => '—'],
+    };
+
+    $dictamen = 'NO APLICA';
+    $dictamenCls = 'muted';
+    if ($modo === 'Producción') {
+        if ($nota >= 90) {
+            $dictamen = 'APTO producción';
+            $dictamenCls = 'ok';
+        } elseif ($nota >= 60) {
+            $dictamen = 'REVISAR';
+            $dictamenCls = 'warn';
+        } else {
+            $dictamen = 'NO APTO';
+            $dictamenCls = 'bad';
+        }
+    } elseif ($modo === 'Auditoría' || $modo === 'Solo auditoría') {
+        if ($nota >= 60) {
+            $dictamen = 'APTO auditoría';
+            $dictamenCls = 'ok';
+        } elseif ($nota >= 30) {
+            $dictamen = 'REVISAR';
+            $dictamenCls = 'warn';
+        } else {
+            $dictamen = 'NO APTO';
+            $dictamenCls = 'bad';
+        }
+    }
+
+    $si = [];
+    $no = [];
+    if ($it['tipo'] === 'Vista') {
+        $no[] = 'No es generador';
+    } elseif ($it['estado'] !== 'on') {
+        $no[] = 'Archivo vacío';
+    } elseif ($esOficial) {
+        $si[] = 'Oficial (id1/id2)';
+        $si[] = 'Alerta #10 activa';
+        $si[] = 'Snapshot Parley.com.ve';
+        $si[] = 'Cada ~' . number_format($cada ?? 5, 1) . ' min';
+        $no[] = 'Depende de autosave.html';
+        $no[] = 'Copia local en parseadores1 404';
+    } elseif ($name === 'logros_sella_2027.php') {
+        $si[] = 'Solo lectura';
+        $si[] = 'Sesión de pc01 cargada';
+        $si[] = 'old.sellatuparley.com responde JSON';
+        $no[] = 'No crea juegos (id2=' . $id2 . ')';
+        if (isset($ctx['session_export_age']) && $ctx['session_export_age'] > 86400) {
+            $no[] = 'Sesión de ' . (int) floor($ctx['session_export_age'] / 86400) . ' d';
+        }
+        $no[] = 'Auditoría manual';
+    } elseif (str_contains(strtolower($name), 'sella')) {
+        $no[] = 'byleague eliminada';
+        $no[] = 'Requiere login viejo';
+    } elseif (str_contains(strtolower($name), 'wining')) {
+        $no[] = 'localhost 404';
+        $no[] = 'Snapshot es Parley, no WiningBet';
+    } elseif (str_contains(strtolower($name), 'wuao')) {
+        $no[] = 'localhost 404';
+        $no[] = 'Snapshot viejo';
+    } elseif (str_contains(strtolower($name), 'parley')) {
+        $no[] = 'URL parseadores1 404';
+        $no[] = 'Duplicado del oficial';
+    } else {
+        $no[] = 'Sin diagnóstico';
+    }
+
+    $ranking[] = [
+        'name' => $name,
+        'modo' => $modo,
+        'nota' => $nota,
+        'updates' => $updates,
+        'juegos' => $juegos,
+        'cada' => $cada,
+        'ultima' => $ultima,
+        'salud' => $salud,
+        'dictamen' => $dictamen,
+        'dictamen_cls' => $dictamenCls,
+        'si' => $si,
+        'no' => $no,
+    ];
+}
+usort($ranking, static fn(array $a, array $b): int => [$b['nota'], $a['name']] <=> [$a['nota'], $b['name']]);
+
 ?>
 <!doctype html>
 <html lang="es">
@@ -744,6 +884,16 @@ unset($it);
     .tab-btn:hover { color: #cfe0f7; }
     .tab-btn.active { background: #121c2e; color: #e6edf7; border-color: #2c3f5e; }
     .tab-panel[hidden] { display: none; }
+    .rank-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; margin: 4px 0 10px; }
+    .rank-best { font-size: 14px; }
+    .rank-best .score { display: inline; font-size: 17px; }
+    .score { font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+    .score.good { color: #4ade80; } .score.mid { color: #fbbf24; } .score.low { color: #fb923c; } .score.bad { color: #f87171; }
+    .bar { height: 7px; width: 92px; background: #0b1220; border: 1px solid #1f2d45; border-radius: 999px; overflow: hidden; margin-top: 4px; }
+    .bar > i { display: block; height: 100%; background: linear-gradient(90deg, #2563eb, #4ade80); }
+    .rank td { vertical-align: top; }
+    .rank .why { font-size: 11px; line-height: 1.45; }
+    .rank .why span { display: block; }
     tr.hidden { display: none; }
 </style>
 </head>
@@ -774,6 +924,55 @@ unset($it);
         <div class="card"><div class="l">p2juegos hoy</div><div class="v"><?= number_format($p2hoy) ?></div><div class="s"><?= number_format($p1total) ?> equipos mapeados</div></div>
         <div class="card"><div class="l">Scripts OK / falla</div><div class="v"><span class="ok"><?= (int) $diagOk ?></span> / <span class="bad"><?= (int) $diagBad ?></span></div><div class="s">según fuente y sesión</div></div>
     </div>
+
+    <?php if ($ranking !== []): $best = $ranking[0]; ?>
+    <h2>Ranking de generadores · últimos 3 días</h2>
+    <div class="rank-head">
+        <div class="rank-best">
+            Mejor ahora: <b><?= gl_h($best['name']) ?></b>
+            <span class="score <?= $best['nota'] >= 85 ? 'good' : ($best['nota'] >= 60 ? 'mid' : ($best['nota'] >= 30 ? 'low' : 'bad')) ?>"><?= (int) $best['nota'] ?>/100</span>
+            <span class="muted">· <?= gl_h(implode('; ', $best['si'])) ?></span>
+        </div>
+        <div class="muted">
+            Ventana: <?= gl_h(gl_vet_full(gl_vet_ts((string) ($rank3d['desde'] ?? '')))) ?> → <?= gl_h(gl_vet_full(gl_vet_ts((string) ($rank3d['hasta'] ?? '')))) ?> VET
+            · <?= number_format((int) ($rank3d['updates'] ?? 0)) ?> actualizaciones · <?= number_format((int) ($rank3d['juegos'] ?? 0)) ?> juegos
+        </div>
+    </div>
+    <div class="scroll">
+    <table class="rank">
+        <tr>
+            <th>#</th><th>Generador</th><th>Modo</th><th>Nota</th>
+            <th class="num">Actualiz. 3 d</th><th class="num">Juegos</th><th class="num">Cada</th>
+            <th>Última</th><th>Salud</th><th>Dictamen</th><th>Por qué usarlo</th><th>Por qué no</th>
+        </tr>
+        <?php foreach ($ranking as $i => $r): ?>
+            <?php $scoreCls = $r['nota'] >= 85 ? 'good' : ($r['nota'] >= 60 ? 'mid' : ($r['nota'] >= 30 ? 'low' : 'bad')); ?>
+            <tr>
+                <td class="num"><?= $i + 1 ?></td>
+                <td class="file"><b><?= gl_h($r['name']) ?></b></td>
+                <td><span class="pill <?= gl_h(gl_modo_pill($r['modo'])) ?>"><?= gl_h($r['modo']) ?></span></td>
+                <td>
+                    <div class="score <?= $scoreCls ?>"><?= (int) $r['nota'] ?></div>
+                    <div class="bar"><i style="width: <?= (int) $r['nota'] ?>%"></i></div>
+                </td>
+                <td class="num"><?= $r['updates'] === null ? '<span class="muted">—</span>' : number_format((int) $r['updates']) ?></td>
+                <td class="num"><?= $r['juegos'] === null ? '<span class="muted">—</span>' : number_format((int) $r['juegos']) ?></td>
+                <td class="num"><?= $r['cada'] === null ? '<span class="muted">—</span>' : number_format((float) $r['cada'], 1) . ' min' ?></td>
+                <td class="muted"><?= gl_h($r['ultima']) ?></td>
+                <td class="<?= gl_h($r['salud']['cls']) ?>"><?= gl_h($r['salud']['txt']) ?></td>
+                <td class="<?= gl_h($r['dictamen_cls']) ?>"><b><?= gl_h($r['dictamen']) ?></b></td>
+                <td class="why"><?php foreach ($r['si'] as $x): ?><span>✔ <?= gl_h($x) ?></span><?php endforeach; ?></td>
+                <td class="why"><?php foreach ($r['no'] as $x): ?><span>✖ <?= gl_h($x) ?></span><?php endforeach; ?></td>
+            </tr>
+        <?php endforeach; ?>
+    </table>
+    </div>
+    <div class="note">
+        <b>Nota 0–100</b> comparativa: 40 modo, 30 diagnóstico/fuente, 10 oficial, 20 frescura.
+        El volumen de 3 días solo se atribuye al generador en producción; la BD no guarda el origen por fila.
+        Ventana en VET.
+    </div>
+    <?php endif; ?>
 
     <h2>Resumen</h2>
     <div class="scroll">
