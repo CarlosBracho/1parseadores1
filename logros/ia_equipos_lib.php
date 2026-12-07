@@ -403,7 +403,7 @@ function gl_candidatos_catalogo(callable $qa, string $name, string $sport, int $
     $subset = [];
     foreach ($teams as $id => $row) {
         foreach ($tokens as $t) {
-            if (str_contains((string) $row['norm'], $t)) {
+            if (str_contains((string) $row['norm'], (string) $t)) {
                 $subset[$id] = (string) $row['nombre'];
                 break;
             }
