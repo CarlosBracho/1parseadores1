@@ -929,6 +929,66 @@ foreach ($items as $it) {
         'no' => $no,
     ];
 }
+
+// FacilitoBet sportbook: auditoria externa, no es un generador local.
+$facOverall = is_array($facilito['overall'] ?? null) ? $facilito['overall'] : [];
+$facTotal = (int) ($facOverall['total'] ?? 0);
+$facCovered = (int) ($facOverall['covered'] ?? 0);
+$facPct = (float) ($facOverall['pct'] ?? 0.0);
+$facErrors = (int) ($facilito['errors'] ?? 0);
+$facAge = null;
+if (is_array($facilito) && !empty($facilito['updated_utc'])) {
+    $facTs = strtotime((string) $facilito['updated_utc'] . ' UTC');
+    if ($facTs !== false) {
+        $facAge = max(0, time() - $facTs);
+    }
+}
+$facHealth = ['cls' => 'bad', 'txt' => 'Sin datos'];
+$facDictamen = 'NO APTO';
+$facDictamenCls = 'bad';
+if (is_array($facilito) && $facTotal > 0) {
+    if ($facErrors === 0 && $facAge !== null && $facAge < 3600) {
+        $facHealth = ['cls' => 'ok', 'txt' => 'OK'];
+        $facDictamen = 'APTO auditoría';
+        $facDictamenCls = 'ok';
+    } elseif ($facAge !== null && $facAge < 86400) {
+        $facHealth = ['cls' => 'warn', 'txt' => 'Revisar'];
+        $facDictamen = 'REVISAR';
+        $facDictamenCls = 'warn';
+    } else {
+        $facHealth = ['cls' => 'bad', 'txt' => 'Falla'];
+    }
+}
+$facCobertura = is_array($facilito) && $facTotal > 0
+    ? ['ok' => $facCovered, 'total' => $facTotal, 'pct' => $facPct, 'bySport' => [], 'sinEquipo' => 0, 'source' => 'facilito', 'age_s' => $facAge]
+    : null;
+$facCoberturaTxt = $facCobertura !== null ? number_format($facPct, 1) . '%' : '—';
+$facCoberturaTip = $facCobertura !== null
+    ? 'Juegos de FacilitoBet que ya existen en p2juegos: ' . number_format($facCovered) . '/' . number_format($facTotal) . ' · última corrida ' . ($facAge !== null ? gl_age($facAge)['txt'] : 'sin fecha')
+    : 'Sin datos de cobertura de FacilitoBet.';
+$ranking[] = [
+    'name' => 'FacilitoBet sportbook',
+    'externo' => true,
+    'modo' => 'Solo auditoría',
+    'nota' => $facCobertura !== null ? 60 : 20,
+    'updates' => null,
+    'juegos' => $facCobertura !== null ? $facTotal : null,
+    'juegos_tip' => 'Juegos auditados de FacilitoBet (no salen de p7histolg)',
+    'cobertura' => $facCobertura,
+    'cobertura_txt' => $facCoberturaTxt,
+    'cobertura_tip' => $facCoberturaTip,
+    'cada' => 15.0,
+    'ultima' => $facAge !== null ? gl_age($facAge)['txt'] : 'sin datos',
+    'salud' => $facHealth,
+    'dictamen' => $facDictamen,
+    'dictamen_cls' => $facDictamenCls,
+    'si' => $facCobertura !== null
+        ? ['Fuente pública Altenar', 'Solo lectura', number_format($facTotal) . ' juegos', number_format((int) ($facilito['leagues'] ?? 0)) . ' ligas', number_format($facCovered) . ' ya en Parley']
+        : ['Fuente externa en parseadores2'],
+    'no' => $facCobertura !== null
+        ? ['No crea juegos', 'No escribe en p7histolg', 'Cobertura ' . number_format($facPct, 1) . '%']
+        : ['Sin datos de cobertura', 'Revisar parseadores2'],
+];
 usort($ranking, static fn(array $a, array $b): int => [$b['nota'], $a['name']] <=> [$a['nota'], $b['name']]);
 
 ?>
@@ -1073,14 +1133,14 @@ usort($ranking, static fn(array $a, array $b): int => [$b['nota'], $a['name']] <
             <?php $scoreCls = $r['nota'] >= 85 ? 'good' : ($r['nota'] >= 60 ? 'mid' : ($r['nota'] >= 30 ? 'low' : 'bad')); ?>
             <tr>
                 <td class="num"><?= $i + 1 ?></td>
-                <td class="file"><b><?= gl_h($r['name']) ?></b></td>
+                <td class="file"><b><?= gl_h($r['name']) ?></b><?php if (!empty($r['externo'])): ?> <span class="pill pill-rev">externo</span><?php endif; ?></td>
                 <td><span class="pill <?= gl_h(gl_modo_pill($r['modo'])) ?>"><?= gl_h($r['modo']) ?></span></td>
                 <td>
                     <div class="score <?= $scoreCls ?>"><?= (int) $r['nota'] ?></div>
                     <div class="bar"><i style="width: <?= (int) $r['nota'] ?>%"></i></div>
                 </td>
                 <td class="num"><?= $r['updates'] === null ? '<span class="muted">—</span>' : number_format((int) $r['updates']) ?></td>
-                <td class="num"><?= $r['juegos'] === null ? '<span class="muted">—</span>' : number_format((int) $r['juegos']) ?></td>
+                <td class="num"<?= !empty($r['juegos_tip']) ? ' title="' . gl_h($r['juegos_tip']) . '"' : '' ?>><?= $r['juegos'] === null ? '<span class="muted">—</span>' : number_format((int) $r['juegos']) ?></td>
                 <td class="num">
                     <?php if (is_array($r['cobertura'])): ?>
                         <?php $pct = (float) $r['cobertura']['pct']; ?>
@@ -1107,7 +1167,8 @@ usort($ranking, static fn(array $a, array $b): int => [$b['nota'], $a['name']] <
     <div class="note">
         <b>Nota 0–100</b> comparativa: 40 modo, 30 diagnóstico/fuente, 10 oficial, 20 frescura.
         El volumen de 3 días solo se atribuye al generador en producción; la BD no guarda el origen por fila.
-        Ventana en VET.<br>
+        Ventana en VET.
+        FacilitoBet sportbook es una auditoría externa: “Juegos” son juegos auditados y “Actualiz. 3 d” no aplica.<br>
         <b>Ya en sistema</b>: porcentaje de juegos del snapshot que ya existen en <code>p2juegos</code>, sin importar qué generador los creó.
         Se compara por par de equipos (±3 h) y por deporte; la hora de Sella (VET) se convierte a HST (−6 h).
         Un porcentaje bajo no es falla del script: puede significar que producción no ofrece esa liga o que aún no ha creado los juegos de hoy.
