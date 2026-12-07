@@ -470,6 +470,18 @@ $coberturaSella = gl_cobertura_sella(
     'https://parseadores2.us.to/logros/sella_2027_games.json'
 );
 
+// FacilitoBet sportbook: resumen y cobertura calculados en parseadores2.
+$facilito = null;
+$facilitoUrl = 'https://parseadores2.us.to/logros/facilito_sportbook_coverage.json';
+$facilitoCtx = stream_context_create(['http' => ['timeout' => 3, 'ignore_errors' => true]]);
+$facilitoRaw = @file_get_contents($facilitoUrl, false, $facilitoCtx);
+if (is_string($facilitoRaw) && $facilitoRaw !== '') {
+    $tmp = json_decode($facilitoRaw, true);
+    if (is_array($tmp) && (int) ($tmp['v'] ?? 0) >= 3 && is_array($tmp['overall'] ?? null)) {
+        $facilito = $tmp;
+    }
+}
+
 // Herramienta IA (solo admin): nombres sin mapear y candidatos.
 $iaAdmin = $glEsAdmin;
 $iaCsrf = '';
@@ -1014,6 +1026,11 @@ usort($ranking, static fn(array $a, array $b): int => [$b['nota'], $a['name']] <
         <div class="card"><div class="l">Logros hoy</div><div class="v"><?= number_format($p3hoy) ?></div><div class="s">programados para hoy</div></div>
         <div class="card"><div class="l">Actualizados hoy</div><div class="v"><?= number_format($p3actualHoy) ?></div><div class="s">filas tocadas por el generador</div></div>
         <div class="card"><div class="l">p2juegos hoy</div><div class="v"><?= number_format($p2hoy) ?></div><div class="s"><?= number_format($p1total) ?> equipos mapeados</div></div>
+        <a class="card" href="#facilito" style="text-decoration:none;color:inherit">
+            <div class="l">FacilitoBet · Ya en Parley</div>
+            <div class="v"><?= $facilito ? number_format((float) ($facilito['overall']['pct'] ?? 0), 1) . '%' : '—' ?></div>
+            <div class="s"><?= $facilito ? number_format((int) ($facilito['overall']['covered'] ?? 0)) . '/' . number_format((int) ($facilito['overall']['total'] ?? 0)) . ' · ' . number_format((int) ($facilito['parley_total'] ?? 0)) . ' en Parley' : 'sin datos' ?></div>
+        </a>
         <div class="card"><div class="l">Scripts OK / falla</div><div class="v"><span class="ok"><?= (int) $diagOk ?></span> / <span class="bad"><?= (int) $diagBad ?></span></div><div class="s">según fuente y sesión</div></div>
     </div>
 
@@ -1169,6 +1186,7 @@ usort($ranking, static fn(array $a, array $b): int => [$b['nota'], $a['name']] <
         <button type="button" class="tab-btn active" data-tab="corridas">Últimas 100 corridas (<?= count($runs) ?>)</button>
         <button type="button" class="tab-btn" data-tab="inventario">Inventario de generadores (<?= count($items) ?>)</button>
         <button type="button" class="tab-btn" data-tab="ia">IA · equipos<?= $iaAdmin ? ' (' . (int) $iaTotal . ')' : '' ?></button>
+        <button type="button" class="tab-btn" data-tab="facilito">Facilito<?= $facilito ? ' (' . number_format((int) ($facilito['overall']['total'] ?? 0)) . ')' : '' ?></button>
     </div>
     <div class="tab-panel" id="tab-corridas">
     <h2>Últimas 100 corridas (agrupadas)</h2>
@@ -1334,6 +1352,60 @@ usort($ranking, static fn(array $a, array $b): int => [$b['nota'], $a['name']] <
     <?php endif; ?>
     </div><!-- /tab-ia -->
 
+    <div class="tab-panel" id="tab-facilito" hidden>
+    <h2>FacilitoBet · sportbook</h2>
+    <?php if (!$facilito): ?>
+        <div class="card" style="max-width:760px">
+            Sin datos de Facilito.
+            <a class="open" href="https://parseadores2.us.to/logros/facilito_sportbook_solo_visual.php" target="_blank" rel="noopener">Ver panel en parseadores2</a>.
+        </div>
+    <?php else: ?>
+        <?php
+            $fOverall = is_array($facilito['overall'] ?? null) ? $facilito['overall'] : [];
+            $fSports = is_array($facilito['by_sport'] ?? null) ? $facilito['by_sport'] : [];
+            usort($fSports, static fn(array $a, array $b): int => (int) ($b['total'] ?? 0) <=> (int) ($a['total'] ?? 0));
+            $fUpdated = (string) ($facilito['updated'] ?? '');
+            $fUpdatedUtc = (string) ($facilito['updated_utc'] ?? '');
+            $fAge = null;
+            if ($fUpdatedUtc !== '') {
+                $fTs = strtotime($fUpdatedUtc . ' UTC');
+                if ($fTs !== false) {
+                    $fAge = max(0, time() - $fTs);
+                }
+            }
+            $fPct = (float) ($fOverall['pct'] ?? 0);
+        ?>
+        <div class="cards">
+            <div class="card"><div class="l">Última corrida</div><div class="v"><?= gl_h($fUpdated) ?></div><div class="s"><?= $fAge !== null ? gl_h(gl_age($fAge)['txt']) : '—' ?> · VET</div></div>
+            <div class="card"><div class="l">Juegos</div><div class="v"><?= number_format((int) ($fOverall['total'] ?? 0)) ?></div><div class="s"><?= number_format((int) ($facilito['leagues'] ?? 0)) ?> ligas · <?= number_format((int) ($facilito['pages'] ?? 0)) ?> páginas</div></div>
+            <div class="card"><div class="l">Parley en ventana</div><div class="v"><?= number_format((int) ($facilito['parley_total'] ?? 0)) ?></div><div class="s">juegos en p2juegos</div></div>
+            <div class="card"><div class="l">Ya en Parley</div><div class="v <?= $fPct >= 50 ? 'ok' : ($fPct >= 20 ? 'warn' : 'bad') ?>"><?= number_format($fPct, 1) ?>%</div><div class="s"><?= number_format((int) ($fOverall['covered'] ?? 0)) ?>/<?= number_format((int) ($fOverall['total'] ?? 0)) ?> · <?= number_format((int) ($facilito['errors'] ?? 0)) ?> errores</div></div>
+        </div>
+        <div class="scroll">
+        <table>
+            <tr><th>Deporte</th><th class="num">Juegos</th><th class="num">Cubiertos</th><th class="num">No cubiertos</th><th class="num">%</th></tr>
+            <?php foreach ($fSports as $s): $t = (int) ($s['total'] ?? 0); $c = (int) ($s['covered'] ?? 0); $p = $t > 0 ? $c * 100 / $t : 0.0; ?>
+                <tr>
+                    <td><?= gl_h((string) ($s['name'] ?? '')) ?></td>
+                    <td class="num"><?= number_format($t) ?></td>
+                    <td class="num ok"><?= number_format($c) ?></td>
+                    <td class="num bad"><?= number_format($t - $c) ?></td>
+                    <td class="num"><?= number_format($p, 1) ?>%</td>
+                </tr>
+            <?php endforeach; ?>
+        </table>
+        </div>
+        <div class="note">
+            FacilitoBet tiene <b><?= number_format((int) ($fOverall['total'] ?? 0)) ?></b> juegos en la ventana;
+            Parley tiene <b><?= number_format((int) ($facilito['parley_total'] ?? 0)) ?></b>;
+            coinciden <b><?= number_format((int) ($fOverall['covered'] ?? 0)) ?></b>.
+            El detalle juego por juego está en
+            <a class="open" href="https://parseadores2.us.to/logros/facilito_sportbook_solo_visual.php" target="_blank" rel="noopener">el panel de Facilito en parseadores2</a>.
+            Cobertura calculada en solo lectura contra <code>p2juegos</code>.
+        </div>
+    <?php endif; ?>
+    </div><!-- /tab-facilito -->
+
     <div class="note">
         Panel oficial:
         <a class="open" href="https://ny7.undo.it/parley/adopcionesparley.php" target="_blank" rel="noopener">opciones parley</a> ·
@@ -1367,8 +1439,12 @@ usort($ranking, static fn(array $a, array $b): int => [$b['nota'], $a['name']] <
         });
     });
 
-    var hash = (location.hash || '').replace('#', '');
-    activar(hash === 'inventario' || hash === 'ia' ? hash : 'corridas');
+    function activarHash() {
+        var h = (location.hash || '').replace('#', '');
+        activar(h === 'inventario' || h === 'ia' || h === 'facilito' ? h : 'corridas');
+    }
+    window.addEventListener('hashchange', activarHash);
+    activarHash();
 })();
 </script>
 <script>
