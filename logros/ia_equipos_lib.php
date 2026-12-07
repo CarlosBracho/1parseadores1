@@ -160,7 +160,7 @@ function gl_snapshot_best(string $localSnap, string $remoteUrl): array
 /**
  * Cobertura de los juegos de Sella que ya existen en p2juegos.
  *
- * @return array{ok:int, total:int, pct:float, bySport:array<string, array{ok:int, total:int}>, sinEquipo:int, ia:int, source:string, age_s:?int}
+ * @return array{ok:int, total:int, pct:float, bySport:array<string, array{ok:int, total:int}>, sinEquipo:int, ia:int, parley_total:int, parley_covered:int, source:string, age_s:?int}
  */
 function gl_cobertura_sella(callable $qa, string $localSnap, string $remoteUrl): array
 {
@@ -171,6 +171,8 @@ function gl_cobertura_sella(callable $qa, string $localSnap, string $remoteUrl):
         'bySport' => [],
         'sinEquipo' => 0,
         'ia' => 0,
+        'parley_total' => 0,
+        'parley_covered' => 0,
         'source' => 'sin datos',
         'age_s' => null,
     ];
@@ -198,18 +200,22 @@ function gl_cobertura_sella(callable $qa, string $localSnap, string $remoteUrl):
     if ($times === []) {
         return $empty;
     }
-    $from = gmdate('Y-m-d H:i:s', min($times) - 86400);
-    $to = gmdate('Y-m-d H:i:s', max($times) + 86400);
+    $from = gmdate('Y-m-d H:i:s', min($times) - 3 * 3600);
+    $to = gmdate('Y-m-d H:i:s', max($times) + 3 * 3600);
     $juegos = $qa("/* Origen: ia_equipos_lib.php / p2juegos para cobertura */ SELECT Id_p2juegosp2, idequipo1p2, idequipo2p2, iniciodtp2 FROM p2juegos WHERE iniciodtp2 BETWEEN '$from' AND '$to'");
 
     $byPair = [];
+    $p2Total = 0;
+    $p2Matched = [];
     foreach ($juegos as $juego) {
+        $p2Total++;
+        $p2Id = (int) ($juego['Id_p2juegosp2'] ?? 0);
         $a = (int) ($juego['idequipo1p2'] ?? 0);
         $b = (int) ($juego['idequipo2p2'] ?? 0);
         $t = strtotime((string) ($juego['iniciodtp2'] ?? '') . ' UTC');
         if ($a > 0 && $b > 0 && $t !== false) {
-            $byPair[$a . '|' . $b][] = $t;
-            $byPair[$b . '|' . $a][] = $t;
+            $byPair[$a . '|' . $b][] = ['t' => $t, 'id' => $p2Id];
+            $byPair[$b . '|' . $a][] = ['t' => $t, 'id' => $p2Id];
         }
     }
 
@@ -241,10 +247,13 @@ function gl_cobertura_sella(callable $qa, string $localSnap, string $remoteUrl):
             continue;
         }
         $ts -= 6 * 3600; // VET -> HST
-        foreach ($byPair[$id1 . '|' . $id2] ?? [] as $jt) {
-            if (abs($jt - $ts) <= 3 * 3600) {
+        foreach ($byPair[$id1 . '|' . $id2] ?? [] as $row) {
+            if (abs($row['t'] - $ts) <= 3 * 3600) {
                 $ok++;
                 $bySport[$label]['ok']++;
+                if ((int) $row['id'] > 0) {
+                    $p2Matched[(int) $row['id']] = true;
+                }
                 break;
             }
         }
@@ -258,6 +267,8 @@ function gl_cobertura_sella(callable $qa, string $localSnap, string $remoteUrl):
         'bySport' => $bySport,
         'sinEquipo' => $sinEquipo,
         'ia' => $ia,
+        'parley_total' => $p2Total,
+        'parley_covered' => count($p2Matched),
         'source' => $source,
         'age_s' => $age,
     ];
