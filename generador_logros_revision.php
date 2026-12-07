@@ -10,6 +10,7 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/Connections/conexionbanca.php';
+require_once __DIR__ . '/logros/ia_equipos_lib.php';
 
 function gl_h(?string $v): string
 {
@@ -90,225 +91,8 @@ function gl_median(array $vals): ?float
     return $n % 2 === 1 ? (float) $vals[$mid] : ($vals[$mid - 1] + $vals[$mid]) / 2;
 }
 
-/** Normaliza un nombre de equipo para compararlo entre fuentes. */
-function gl_norm_equipo(?string $s): string
-{
-    $s = strtolower(trim((string) $s));
-    if ($s === '') {
-        return '';
-    }
-    $s = strtr($s, [
-        'á' => 'a', 'à' => 'a', 'ä' => 'a', 'â' => 'a', 'ã' => 'a',
-        'é' => 'e', 'è' => 'e', 'ë' => 'e', 'ê' => 'e',
-        'í' => 'i', 'ì' => 'i', 'ï' => 'i', 'î' => 'i',
-        'ó' => 'o', 'ò' => 'o', 'ö' => 'o', 'ô' => 'o', 'õ' => 'o',
-        'ú' => 'u', 'ù' => 'u', 'ü' => 'u', 'û' => 'u',
-        'ñ' => 'n', 'ç' => 'c',
-    ]);
-    $t = @iconv('UTF-8', 'ASCII//TRANSLIT', $s);
-    if (is_string($t)) {
-        $s = $t;
-    }
-    $s = preg_replace('/[^a-z0-9 ]+/', ' ', $s) ?? $s;
-    $s = preg_replace('/\s+/', ' ', $s) ?? $s;
-    return trim($s);
-}
-
-/**
- * Índice de equipos por deporte: alias normalizado => Id_p1equiposp1.
- *
- * @return array<string, array<string, int>>
- */
-function gl_equipos_alias(callable $qa): array
-{
-    $teams = ['all' => []];
-    $rows = $qa("/* Origen: generador_logros_revision.php / alias de equipos */ SELECT Id_p1equiposp1, nomequipop1, deportep1, array_sella, nomsella FROM p1equipos");
-    foreach ($rows as $row) {
-        $id = (int) ($row['Id_p1equiposp1'] ?? 0);
-        if ($id <= 0) {
-            continue;
-        }
-        $sport = (string) ($row['deportep1'] ?? '');
-        $aliases = [];
-        foreach ([$row['nomequipop1'] ?? '', $row['nomsella'] ?? ''] as $value) {
-            foreach (preg_split('/[,;]+/', (string) $value) ?: [] as $alias) {
-                $n = gl_norm_equipo($alias);
-                if ($n !== '') {
-                    $aliases[$n] = $id;
-                }
-            }
-        }
-        foreach (explode(',,', (string) ($row['array_sella'] ?? '')) as $alias) {
-            $n = gl_norm_equipo($alias);
-            if ($n !== '') {
-                $aliases[$n] = $id;
-            }
-        }
-        foreach ($aliases as $n => $tid) {
-            $teams[$sport][$n] = $tid;
-            $teams['all'][$n] = $tid;
-        }
-    }
-    return $teams;
-}
-
-/**
- * Busca un equipo por nombre dentro de su deporte.
- *
- * @param array<string, array<string, int>> $teams
- * @return array{0:int, 1:string}
- */
-function gl_buscar_equipo(string $name, string $sport, array $teams): array
-{
-    $n = gl_norm_equipo($name);
-    if ($n === '') {
-        return [0, 'sin nombre'];
-    }
-    if (isset($teams[$sport][$n])) {
-        return [(int) $teams[$sport][$n], 'exacto'];
-    }
-    $best = 0.0;
-    $bestId = 0;
-    foreach ($teams[$sport] ?? [] as $alias => $id) {
-        similar_text($n, (string) $alias, $pct);
-        if ($pct > $best) {
-            $best = $pct;
-            $bestId = (int) $id;
-        }
-    }
-    if ($best >= 82.0) {
-        return [$bestId, 'fuzzy ' . number_format($best, 1)];
-    }
-    if (isset($teams['all'][$n])) {
-        return [(int) $teams['all'][$n], 'exacto-global'];
-    }
-    return [0, 'sin mapeo'];
-}
-
-/**
- * Cobertura de los juegos de Sella que ya existen en p2juegos.
- *
- * @return array{ok:int, total:int, pct:float, bySport:array<string, array{ok:int, total:int}>, sinEquipo:int, source:string, age_s:?int}
- */
-function gl_cobertura_sella(callable $qa, string $localSnap, string $remoteUrl): array
-{
-    $empty = [
-        'ok' => 0,
-        'total' => 0,
-        'pct' => 0.0,
-        'bySport' => [],
-        'sinEquipo' => 0,
-        'source' => 'sin datos',
-        'age_s' => null,
-    ];
-
-    $candidates = [];
-    $ctx = stream_context_create(['http' => ['timeout' => 3, 'ignore_errors' => true]]);
-    $raw = @file_get_contents($remoteUrl, false, $ctx);
-    if (is_string($raw) && $raw !== '') {
-        $tmp = json_decode($raw, true);
-        if (is_array($tmp) && is_array($tmp['games'] ?? null) && $tmp['games'] !== []) {
-            $updated = strtotime((string) ($tmp['updated'] ?? '') . ' UTC');
-            $candidates[] = [
-                'snap' => $tmp,
-                'source' => 'parseadores2',
-                'age_s' => $updated !== false ? max(0, time() - ($updated - 6 * 3600)) : null,
-            ];
-        }
-    }
-    if (is_file($localSnap)) {
-        $tmp = json_decode((string) @file_get_contents($localSnap), true);
-        if (is_array($tmp) && is_array($tmp['games'] ?? null) && $tmp['games'] !== []) {
-            $candidates[] = [
-                'snap' => $tmp,
-                'source' => 'local',
-                'age_s' => max(0, time() - (int) @filemtime($localSnap)),
-            ];
-        }
-    }
-    if ($candidates === []) {
-        return $empty;
-    }
-    usort($candidates, static fn(array $a, array $b): int => ($a['age_s'] ?? PHP_INT_MAX) <=> ($b['age_s'] ?? PHP_INT_MAX));
-    $pick = $candidates[0];
-    $snap = $pick['snap'];
-    $source = (string) $pick['source'];
-    $age = $pick['age_s'] !== null ? (int) $pick['age_s'] : null;
-    $games = array_values(array_filter($snap['games'], 'is_array'));
-    if ($games === []) {
-        return $empty;
-    }
-
-    $teams = gl_equipos_alias($qa);
-    $times = [];
-    foreach ($games as $game) {
-        $ts = strtotime((string) ($game['time'] ?? '') . ' UTC');
-        if ($ts !== false) {
-            $times[] = $ts - 6 * 3600; // VET -> HST
-        }
-    }
-    if ($times === []) {
-        return $empty;
-    }
-    $from = gmdate('Y-m-d H:i:s', min($times) - 86400);
-    $to = gmdate('Y-m-d H:i:s', max($times) + 86400);
-    $juegos = $qa("/* Origen: generador_logros_revision.php / p2juegos para cobertura */ SELECT Id_p2juegosp2, idequipo1p2, idequipo2p2, iniciodtp2 FROM p2juegos WHERE iniciodtp2 BETWEEN '$from' AND '$to'");
-
-    $byPair = [];
-    foreach ($juegos as $juego) {
-        $a = (int) ($juego['idequipo1p2'] ?? 0);
-        $b = (int) ($juego['idequipo2p2'] ?? 0);
-        $t = strtotime((string) ($juego['iniciodtp2'] ?? '') . ' UTC');
-        if ($a > 0 && $b > 0 && $t !== false) {
-            $byPair[$a . '|' . $b][] = $t;
-            $byPair[$b . '|' . $a][] = $t;
-        }
-    }
-
-    $ok = 0;
-    $sinEquipo = 0;
-    $bySport = [];
-    foreach ($games as $game) {
-        $sport = (string) ($game['deporte'] ?? '');
-        $label = (string) ($game['deporte_nombre'] ?? 'Otros');
-        if ($label === '') {
-            $label = 'Otros';
-        }
-        if (!isset($bySport[$label])) {
-            $bySport[$label] = ['ok' => 0, 'total' => 0];
-        }
-        $bySport[$label]['total']++;
-        [$id1] = gl_buscar_equipo((string) ($game['equipo1'] ?? ''), $sport, $teams);
-        [$id2] = gl_buscar_equipo((string) ($game['equipo2'] ?? ''), $sport, $teams);
-        if ($id1 <= 0 || $id2 <= 0) {
-            $sinEquipo++;
-            continue;
-        }
-        $ts = strtotime((string) ($game['time'] ?? '') . ' UTC');
-        if ($ts === false) {
-            continue;
-        }
-        $ts -= 6 * 3600; // VET -> HST
-        foreach ($byPair[$id1 . '|' . $id2] ?? [] as $jt) {
-            if (abs($jt - $ts) <= 3 * 3600) {
-                $ok++;
-                $bySport[$label]['ok']++;
-                break;
-            }
-        }
-    }
-
-    $total = count($games);
-    return [
-        'ok' => $ok,
-        'total' => $total,
-        'pct' => $total > 0 ? $ok * 100 / $total : 0.0,
-        'bySport' => $bySport,
-        'sinEquipo' => $sinEquipo,
-        'source' => $source,
-        'age_s' => $age,
-    ];
-}
+// La normalización, el cruce con p2juegos y la caché de IA viven en
+// logros/ia_equipos_lib.php (compartido con la herramienta del admin).
 
 function gl_fuente(string $name): string
 {
@@ -989,6 +773,7 @@ foreach ($items as $it) {
         $coberturaTip = 'Juegos del snapshot que ya existen en p2juegos (creados por producción): '
             . implode(' · ', $partes)
             . ($coberturaSella['sinEquipo'] > 0 ? ' · ' . (int) $coberturaSella['sinEquipo'] . ' juegos con equipos sin mapear' : '')
+            . ($coberturaSella['ia'] > 0 ? ' · ' . (int) $coberturaSella['ia'] . ' juegos con nombre resuelto por IA' : '')
             . ' · snapshot ' . ($coberturaSella['age_s'] !== null ? gl_age((int) $coberturaSella['age_s'])['txt'] : 'sin fecha')
             . ' (' . $coberturaSella['source'] . ')';
     }
