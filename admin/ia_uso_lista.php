@@ -212,7 +212,7 @@ body { background-color:#eeeeee; padding:0; margin:0 auto; font-family:"Lucida G
       <?php endif; ?>
 
       <p style="margin-top:16px; color:#666">
-        <a href="ia_equipos.php">Resolver nombres con IA</a> ·
+        <a href="../generador_logros_revision.php#ia">Resolver nombres con IA</a> ·
         <a href="index.php">Inicio del admin</a>
       </p>
     </div>

@@ -9,8 +9,14 @@ declare(strict_types=1);
  * entregó el último logro (se haya usado o no). El inventario queda plegado.
  */
 
+if (isset($_COOKIE[session_name()]) && session_status() !== PHP_SESSION_ACTIVE) {
+    session_start();
+}
+
 require_once __DIR__ . '/Connections/conexionbanca.php';
 require_once __DIR__ . '/logros/ia_equipos_lib.php';
+
+$glEsAdmin = isset($_SESSION['MM_Username']) && (($_SESSION['MM_UserGroup'] ?? '') === 'A');
 
 function gl_h(?string $v): string
 {
@@ -463,6 +469,46 @@ $coberturaSella = gl_cobertura_sella(
     __DIR__ . '/logros/sella_2027_games.json',
     'https://parseadores2.us.to/logros/sella_2027_games.json'
 );
+
+// Herramienta IA (solo admin): nombres sin mapear y candidatos.
+$iaAdmin = $glEsAdmin;
+$iaCsrf = '';
+$iaFaltan = [];
+$iaCands = [];
+$iaFuentes = [];
+$iaCache = [];
+$iaTotal = 0;
+$iaConCands = 0;
+if ($iaAdmin) {
+    if (empty($_SESSION['ia_csrf'])) {
+        $_SESSION['ia_csrf'] = bin2hex(random_bytes(32));
+    }
+    $iaCsrf = (string) $_SESSION['ia_csrf'];
+    $iaLocalSnap = __DIR__ . '/logros/sella_2027_games.json';
+    $iaRemoteUrl = 'https://parseadores2.us.to/logros/sella_2027_games.json';
+    $iaFaltan = gl_nombres_sin_mapear($qa, $iaLocalSnap, $iaRemoteUrl);
+    $iaP2 = gl_p2_equipos($qa, 7);
+    $iaCatalogo = gl_catalogo_equipos($qa);
+    $iaEsc = static fn(string $s): string => mysqli_real_escape_string($conexionbanca, $s);
+    foreach ($iaFaltan as $i => $f) {
+        $cands = gl_candidatos_para($f['nombre'], $f['deporte'], $iaP2[$f['deporte']] ?? [], 8);
+        $fuente = 'producción';
+        if ($cands === []) {
+            $cands = gl_candidatos_catalogo($qa, $f['nombre'], $f['deporte'], 8, $iaCatalogo);
+            $fuente = 'catálogo';
+        }
+        $iaCands[$i] = $cands;
+        $iaFuentes[$i] = $fuente;
+        if ($cands !== []) {
+            $iaConCands++;
+        }
+    }
+    foreach ($iaFaltan as $f) {
+        $rows = $qa("SELECT id, id_p1equipo, confianza, estado FROM ia_equipos_cache WHERE nombre_norm='" . $iaEsc($f['norm']) . "' AND deporte='" . $iaEsc($f['deporte']) . "' LIMIT 1");
+        $iaCache[$f['deporte'] . '|' . $f['norm']] = $rows[0] ?? null;
+    }
+    $iaTotal = count($iaFaltan);
+}
 
 $p3total = (int) ($q("/* Origen: generador_logros_revision.php / p3logros total */ SELECT COUNT(*) AS n FROM p3logros")['n'] ?? 0);
 $p3hoy = (int) ($q("/* Origen: generador_logros_revision.php / p3logros hoy */ SELECT COUNT(*) AS n FROM p3logros WHERE logrodtp3 >= CURDATE()")['n'] ?? 0);
@@ -931,6 +977,16 @@ usort($ranking, static fn(array $a, array $b): int => [$b['nota'], $a['name']] <
     .rank .why { font-size: 11px; line-height: 1.45; }
     .rank .why span { display: block; }
     tr.hidden { display: none; }
+    .ia-btn { background: #7c3aed; color: #fff; border: 0; border-radius: 7px; padding: 7px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .ia-btn:disabled { background: #4b5563; cursor: wait; }
+    .ia-pill { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; border: 1px solid; }
+    .ia-ok { background: #0f2a1a; color: #4ade80; border-color: #1d4b31; }
+    .ia-warn { background: #2a2410; color: #fbbf24; border-color: #6b5a1d; }
+    .ia-bad { background: #3a1a1a; color: #f87171; border-color: #6b2f2f; }
+    .ia-cand { font-size: 11px; line-height: 1.45; }
+    .ia-cand b { color: #e6edf7; }
+    .ia-result table { margin-top: 8px; }
+    .ia-result pre { background: #0a1120; border: 1px solid #1c2a42; padding: 8px; border-radius: 6px; font-size: 10px; overflow: auto; }
 </style>
 </head>
 <body>
@@ -1112,6 +1168,7 @@ usort($ranking, static fn(array $a, array $b): int => [$b['nota'], $a['name']] <
     <div class="tabs">
         <button type="button" class="tab-btn active" data-tab="corridas">Últimas 100 corridas (<?= count($runs) ?>)</button>
         <button type="button" class="tab-btn" data-tab="inventario">Inventario de generadores (<?= count($items) ?>)</button>
+        <button type="button" class="tab-btn" data-tab="ia">IA · equipos<?= $iaAdmin ? ' (' . (int) $iaTotal . ')' : '' ?></button>
     </div>
     <div class="tab-panel" id="tab-corridas">
     <h2>Últimas 100 corridas (agrupadas)</h2>
@@ -1188,6 +1245,95 @@ usort($ranking, static fn(array $a, array $b): int => [$b['nota'], $a['name']] <
         </div>
     </div><!-- /tab-inventario -->
 
+    <div class="tab-panel" id="tab-ia" hidden>
+    <h2>IA · equipos</h2>
+    <?php if (!$iaAdmin): ?>
+        <div class="card" style="max-width:760px">
+            Inicia sesión en <a class="open" href="/admin/">Admin</a> para resolver nombres con IA.
+            El consumo y el historial están en <a class="open" href="/admin/ia_uso_lista.php">USO IA</a>.
+        </div>
+    <?php elseif ($iaTotal === 0): ?>
+        <div class="card" style="max-width:760px">No hay nombres sin mapear con el snapshot actual.</div>
+    <?php else: ?>
+        <div class="note" style="margin-top:0">
+            La IA solo se ejecuta al pulsar el botón. Máximo <b>10 nombres por lote</b>; los resultados quedan en caché.
+            Confianza &lt; 0.95 queda como sugerencia para aprobar o rechazar.
+        </div>
+        <div class="cards">
+            <div class="card"><div class="l">Sin mapear</div><div class="v"><?= (int) $iaTotal ?></div><div class="s">nombres</div></div>
+            <div class="card"><div class="l">Con candidatos</div><div class="v"><?= (int) $iaConCands ?></div><div class="s">producción o catálogo</div></div>
+            <div class="card"><div class="l">Modelo</div><div class="v" style="font-size:14px">DeepSeek V4.1 Flash</div><div class="s">solo bajo demanda</div></div>
+            <div class="card"><div class="l">Consumo / historial</div><div class="v" style="font-size:14px"><a class="open" href="/admin/ia_uso_lista.php">Ver en Admin</a></div><div class="s">quién y cuándo</div></div>
+        </div>
+        <div class="tools">
+            <button type="button" class="chip-btn" id="ia-sel10">Seleccionar 10</button>
+            <button type="button" class="chip-btn" id="ia-clear">Limpiar</button>
+            <button type="button" class="ia-btn" id="ia-btn">Resolver seleccionados con IA</button>
+        </div>
+        <div class="scroll" style="max-height:520px; overflow-y:auto;">
+        <table>
+            <tr><th></th><th>Nombre Sella</th><th>Deporte</th><th class="num">Juegos</th><th>Candidatos</th><th>Caché / estado</th></tr>
+            <?php foreach (array_slice($iaFaltan, 0, 120, true) as $i => $f): ?>
+                <?php
+                    $cands = $iaCands[$i] ?? [];
+                    $ce = $iaCache[$f['deporte'] . '|' . $f['norm']] ?? null;
+                ?>
+                <tr>
+                    <td><?php if ($cands !== []): ?><input type="checkbox" name="ia-sel" data-nombre="<?= gl_h($f['nombre']) ?>" data-deporte="<?= gl_h($f['deporte']) ?>" /><?php else: ?><span class="muted">—</span><?php endif; ?></td>
+                    <td><b><?= gl_h($f['nombre']) ?></b><div class="muted"><?= gl_h($f['norm']) ?></div></td>
+                    <td><?= gl_h($f['deporte_nombre']) ?> <span class="muted">(<?= gl_h($f['deporte']) ?>)</span></td>
+                    <td class="num"><?= (int) $f['juegos'] ?></td>
+                    <td class="ia-cand">
+                        <?php if ($cands === []): ?>
+                            <span class="bad">Sin candidatos</span>
+                        <?php else: ?>
+                            <?php foreach (array_slice($cands, 0, 4) as $c): ?>
+                                <div><b>#<?= (int) $c['id'] ?></b> <?= gl_h($c['nombre']) ?> <span class="muted">(<?= gl_h((string) $c['pct']) ?>%)</span></div>
+                            <?php endforeach; ?>
+                            <?php if (count($cands) > 4): ?><div class="muted">+<?= count($cands) - 4 ?> más…</div><?php endif; ?>
+                            <div class="muted">fuente: <?= gl_h($iaFuentes[$i] ?? '') ?></div>
+                        <?php endif; ?>
+                    </td>
+                    <td>
+                        <?php if (!is_array($ce)): ?>
+                            <span class="muted">—</span>
+                        <?php elseif (in_array(($ce['estado'] ?? ''), ['sin_match', 'rechazado'], true)): ?>
+                            <span class="ia-pill ia-bad"><?= gl_h(($ce['estado'] ?? '') === 'sin_match' ? 'sin coincidencia' : 'rechazado') ?></span>
+                            <form method="post" action="admin/ia_cache_accion.php" style="display:inline; margin-left:4px">
+                                <input type="hidden" name="csrf" value="<?= gl_h($iaCsrf) ?>" />
+                                <input type="hidden" name="id" value="<?= (int) $ce['id'] ?>" />
+                                <input type="hidden" name="accion" value="borrar" />
+                                <button type="submit" class="chip-btn">Reintentar</button>
+                            </form>
+                        <?php elseif (($ce['estado'] ?? '') === 'sugerido'): ?>
+                            <span class="ia-pill ia-warn">sugerido #<?= (int) $ce['id_p1equipo'] ?> · <?= gl_h(number_format((float) $ce['confianza'], 2)) ?></span>
+                            <div style="margin-top:4px">
+                                <form method="post" action="admin/ia_cache_accion.php" style="display:inline">
+                                    <input type="hidden" name="csrf" value="<?= gl_h($iaCsrf) ?>" />
+                                    <input type="hidden" name="id" value="<?= (int) $ce['id'] ?>" />
+                                    <input type="hidden" name="accion" value="aprobar" />
+                                    <button type="submit" class="chip-btn">Aprobar</button>
+                                </form>
+                                <form method="post" action="admin/ia_cache_accion.php" style="display:inline">
+                                    <input type="hidden" name="csrf" value="<?= gl_h($iaCsrf) ?>" />
+                                    <input type="hidden" name="id" value="<?= (int) $ce['id'] ?>" />
+                                    <input type="hidden" name="accion" value="rechazar" />
+                                    <button type="submit" class="chip-btn">Rechazar</button>
+                                </form>
+                            </div>
+                        <?php else: ?>
+                            <span class="ia-pill ia-ok"><?= gl_h((string) $ce['estado']) ?> #<?= (int) $ce['id_p1equipo'] ?> · <?= gl_h(number_format((float) $ce['confianza'], 2)) ?></span>
+                        <?php endif; ?>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
+        </table>
+        </div>
+        <?php if ($iaTotal > 120): ?><div class="note">Mostrando 120 de <?= (int) $iaTotal ?> nombres.</div><?php endif; ?>
+        <div id="ia-resultado" class="ia-result"></div>
+    <?php endif; ?>
+    </div><!-- /tab-ia -->
+
     <div class="note">
         Panel oficial:
         <a class="open" href="https://ny7.undo.it/parley/adopcionesparley.php" target="_blank" rel="noopener">opciones parley</a> ·
@@ -1222,7 +1368,7 @@ usort($ranking, static fn(array $a, array $b): int => [$b['nota'], $a['name']] <
     });
 
     var hash = (location.hash || '').replace('#', '');
-    activar(hash === 'inventario' ? 'inventario' : 'corridas');
+    activar(hash === 'inventario' || hash === 'ia' ? hash : 'corridas');
 })();
 </script>
 <script>
@@ -1266,6 +1412,82 @@ usort($ranking, static fn(array $a, array $b): int => [$b['nota'], $a['name']] <
             aplicar();
         });
     });
+})();
+</script>
+<script>
+(function () {
+    var btn = document.getElementById('ia-btn');
+    if (!btn) return;
+    var csrf = <?= json_encode($iaCsrf) ?>;
+    var result = document.getElementById('ia-resultado');
+
+    function checks() {
+        return Array.prototype.slice.call(document.querySelectorAll('input[name="ia-sel"]:checked'));
+    }
+
+    function esc(v) {
+        return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+            return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+        });
+    }
+
+    function render(data) {
+        if (!result) return;
+        if (!data || data.ok !== true) {
+            result.innerHTML = '<div class="card bad" style="max-width:760px">' + esc((data && data.error) || 'Error de IA') + '</div>';
+            return;
+        }
+        var rows = data.resultados || [];
+        var html = '<h2>Resultado</h2><div class="scroll"><table>';
+        html += '<tr><th>Nombre</th><th>Deporte</th><th class="num">ID</th><th class="num">Confianza</th><th>Estado</th><th>Caché</th></tr>';
+        rows.forEach(function (r) {
+            html += '<tr><td>' + esc(r.nombre) + '</td><td>' + esc(r.deporte) + '</td><td class="num">' + esc(r.id) + '</td><td class="num">' + esc(r.confianza) + '</td><td>' + esc(r.estado) + '</td><td>' + (r.cache ? 'sí' : 'no') + '</td></tr>';
+        });
+        html += '</table></div>';
+        if (data.usage) {
+            html += '<div class="note">Tokens: ' + esc(data.usage.total_tokens) + ' · costo: $' + esc(data.usage.costo_usd) + ' · allowance: $' + esc(data.usage.allowance_usd) + ' · finish: ' + esc(data.usage.finish_reason) + '</div>';
+        }
+        html += '<p><button type="button" class="chip-btn" onclick="location.reload()">Recargar para ver la caché</button></p>';
+        result.innerHTML = html;
+    }
+
+    btn.addEventListener('click', function () {
+        var sel = checks();
+        if (sel.length === 0) { alert('Selecciona al menos un nombre.'); return; }
+        if (sel.length > 10) { alert('Máximo 10 nombres por lote.'); return; }
+        var equipos = sel.map(function (c) {
+            return { nombre: c.getAttribute('data-nombre'), deporte: c.getAttribute('data-deporte') };
+        });
+        btn.disabled = true;
+        btn.textContent = 'Consultando IA...';
+        fetch('admin/ia_match_ajax.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ csrf: csrf, equipos: equipos })
+        }).then(function (r) { return r.json(); }).then(function (data) {
+            render(data);
+        }).catch(function (e) {
+            render({ ok: false, error: 'No se pudo contactar al gateway: ' + e });
+        }).finally(function () {
+            btn.disabled = false;
+            btn.textContent = 'Resolver seleccionados con IA';
+        });
+    });
+
+    var sel10 = document.getElementById('ia-sel10');
+    if (sel10) {
+        sel10.addEventListener('click', function () {
+            var all = Array.prototype.slice.call(document.querySelectorAll('input[name="ia-sel"]'));
+            all.forEach(function (c) { c.checked = false; });
+            all.slice(0, 10).forEach(function (c) { c.checked = true; });
+        });
+    }
+    var clear = document.getElementById('ia-clear');
+    if (clear) {
+        clear.addEventListener('click', function () {
+            Array.prototype.slice.call(document.querySelectorAll('input[name="ia-sel"]')).forEach(function (c) { c.checked = false; });
+        });
+    }
 })();
 </script>
 </body>

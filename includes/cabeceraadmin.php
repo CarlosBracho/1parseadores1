@@ -204,7 +204,7 @@ function estadoMensaje() {
     <li><br/>sistema
    		<ul>
 			
-			<li><a href="../admin/ia_equipos.php">IA EQUIPOS</a></li>
+			<li><a href="../generador_logros_revision.php#ia">IA EQUIPOS</a></li>
 			<li><a href="../admin/ia_uso_lista.php">USO IA</a></li>
             <?php if ($_SESSION['acceso']=="1") { ?>
 			<li><a href="javascript:mtp()">MTP BASIC TVG</a></li>
