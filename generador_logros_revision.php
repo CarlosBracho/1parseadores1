@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
+header('Expires: 0');
+
 /**
  * Generador de logros · revisión rápida (solo lectura).
  *
@@ -941,6 +945,11 @@ usort($ranking, static fn(array $a, array $b): int => [$b['nota'], $a['name']] <
     h1 { font-size: 20px; margin: 0 0 2px; }
     h2 { font-size: 13px; margin: 22px 0 8px; color: #cfe0f7; }
     .sub { color: #8ba0bd; font-size: 12px; margin-bottom: 14px; }
+    .fac-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; background: linear-gradient(90deg, #0f766e, #7c3aed); color: #fff; text-decoration: none; border-radius: 11px; padding: 12px 16px; margin: 0 0 14px; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+    .fac-banner:hover { filter: brightness(1.08); }
+    .fac-banner .t { font-size: 15px; font-weight: 800; }
+    .fac-banner .d { font-size: 12px; opacity: .95; }
+    .fac-banner .a { font-size: 12px; font-weight: 700; white-space: nowrap; }
     .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 9px; margin: 12px 0 16px; }
     .card { background: #121c2e; border: 1px solid #1f2d45; border-radius: 11px; padding: 10px 12px; }
     .card .l { color: #8ba0bd; font-size: 10px; text-transform: uppercase; letter-spacing: .7px; }
@@ -1006,7 +1015,18 @@ usort($ranking, static fn(array $a, array $b): int => [$b['nota'], $a['name']] <
     <h1>Generador de logros · revisión rápida</h1>
     <div class="sub">Solo lectura. Lo importante arriba; el inventario queda plegado.</div>
 
+    <a class="fac-banner" href="#facilito">
+        <span class="t">FacilitoBet · sportbook</span>
+        <span class="d"><?= $facilito ? 'Ya en Parley ' . number_format((float) ($facilito['overall']['pct'] ?? 0), 1) . '% · ' . number_format((int) ($facilito['overall']['covered'] ?? 0)) . '/' . number_format((int) ($facilito['overall']['total'] ?? 0)) . ' · ' . number_format((int) ($facilito['parley_total'] ?? 0)) . ' en Parley' : 'Sin datos de cobertura' ?></span>
+        <span class="a">Ver auditoría →</span>
+    </a>
+
     <div class="cards">
+        <a class="card" href="#facilito" style="text-decoration:none;color:inherit">
+            <div class="l">FacilitoBet · Ya en Parley</div>
+            <div class="v"><?= $facilito ? number_format((float) ($facilito['overall']['pct'] ?? 0), 1) . '%' : '—' ?></div>
+            <div class="s"><?= $facilito ? number_format((int) ($facilito['overall']['covered'] ?? 0)) . '/' . number_format((int) ($facilito['overall']['total'] ?? 0)) . ' · ' . number_format((int) ($facilito['parley_total'] ?? 0)) . ' en Parley' : 'sin datos' ?></div>
+        </a>
         <div class="card big">
             <div class="l">Última corrida</div>
             <div class="v"><?= gl_h($lastRunTime) ?> <span class="muted" style="font-size:12px">VET</span></div>
@@ -1026,11 +1046,6 @@ usort($ranking, static fn(array $a, array $b): int => [$b['nota'], $a['name']] <
         <div class="card"><div class="l">Logros hoy</div><div class="v"><?= number_format($p3hoy) ?></div><div class="s">programados para hoy</div></div>
         <div class="card"><div class="l">Actualizados hoy</div><div class="v"><?= number_format($p3actualHoy) ?></div><div class="s">filas tocadas por el generador</div></div>
         <div class="card"><div class="l">p2juegos hoy</div><div class="v"><?= number_format($p2hoy) ?></div><div class="s"><?= number_format($p1total) ?> equipos mapeados</div></div>
-        <a class="card" href="#facilito" style="text-decoration:none;color:inherit">
-            <div class="l">FacilitoBet · Ya en Parley</div>
-            <div class="v"><?= $facilito ? number_format((float) ($facilito['overall']['pct'] ?? 0), 1) . '%' : '—' ?></div>
-            <div class="s"><?= $facilito ? number_format((int) ($facilito['overall']['covered'] ?? 0)) . '/' . number_format((int) ($facilito['overall']['total'] ?? 0)) . ' · ' . number_format((int) ($facilito['parley_total'] ?? 0)) . ' en Parley' : 'sin datos' ?></div>
-        </a>
         <div class="card"><div class="l">Scripts OK / falla</div><div class="v"><span class="ok"><?= (int) $diagOk ?></span> / <span class="bad"><?= (int) $diagBad ?></span></div><div class="s">según fuente y sesión</div></div>
     </div>
 
@@ -1182,6 +1197,7 @@ usort($ranking, static fn(array $a, array $b): int => [$b['nota'], $a['name']] <
     </table>
     </div>
 
+    <span id="facilito"></span>
     <div class="tabs">
         <button type="button" class="tab-btn active" data-tab="corridas">Últimas 100 corridas (<?= count($runs) ?>)</button>
         <button type="button" class="tab-btn" data-tab="inventario">Inventario de generadores (<?= count($items) ?>)</button>
