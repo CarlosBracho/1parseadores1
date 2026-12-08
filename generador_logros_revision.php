@@ -49,6 +49,40 @@ function gl_age(?int $seconds): array
     return ['txt' => 'hace ' . (int) round($s / 86400) . ' d', 'cls' => 'bad'];
 }
 
+/** Duración sin redondear hacia arriba: "5 d 17 h", "17 h 3 min", "3 min". */
+function gl_span(?int $seconds): string
+{
+    if ($seconds === null) {
+        return 'sin datos';
+    }
+    $s = max(0, $seconds);
+    $d = intdiv($s, 86400);
+    $h = intdiv($s % 86400, 3600);
+    $m = intdiv($s % 3600, 60);
+    if ($d > 0) {
+        return $d . ' d' . ($h > 0 ? ' ' . $h . ' h' : '');
+    }
+    if ($h > 0) {
+        return $h . ' h' . ($m > 0 ? ' ' . $m . ' min' : '');
+    }
+    if ($m > 0) {
+        return $m . ' min';
+    }
+    return $s . ' s';
+}
+
+/**
+ * Fecha/hora VET a partir de un timestamp UTC real (exported_at y otros JSON).
+ * VET = UTC − 4 h; no usar gl_vet_* porque esas asumen horas de la BD en HST.
+ */
+function gl_vet_from_utc(int $utcTs, bool $withTime = true): string
+{
+    $months = [1 => 'ene', 2 => 'feb', 3 => 'mar', 4 => 'abr', 5 => 'may', 6 => 'jun', 7 => 'jul', 8 => 'ago', 9 => 'sep', 10 => 'oct', 11 => 'nov', 12 => 'dic'];
+    $vet = $utcTs - 4 * 3600;
+    $txt = (int) gmdate('j', $vet) . ' ' . ($months[(int) gmdate('n', $vet)] ?? '');
+    return $withTime ? $txt . ' ' . gmdate('H:i', $vet) : $txt;
+}
+
 // La BD guarda HST; Venezuela es HST + 6 h.
 const GL_VET_OFFSET = 6 * 3600;
 
@@ -215,11 +249,20 @@ function gl_diagnostico(array $it, array $ctx): array
             $motivos[] = 'sin sesión local (runner en pc01)';
             $cls = 'bad';
         }
-        if ($ctx['session_exists'] && $ctx['session_export_age'] !== null) {
-            $dias = (int) floor($ctx['session_export_age'] / 86400);
-            $motivos[] = 'sesión exportada hace ' . ($dias > 0 ? $dias . ' d' : gl_age($ctx['session_export_age'])['txt']);
-            if ($ctx['session_export_age'] > 7 * 86400) {
-                $cls = $cls === 'bad' ? 'bad' : 'warn';
+        if ($ctx['session_exists'] && is_array($ctx['session_info'] ?? null)) {
+            $ses = $ctx['session_info'];
+            if ((int) $ses['remaining_s'] > 0) {
+                $motivos[] = 'sesión activa ' . gl_span((int) $ses['age_s'])
+                    . ' · vence ' . gl_vet_from_utc((int) $ses['expiry_ts']) . ' VET';
+                if ((int) $ses['remaining_s'] < 86400) {
+                    $motivos[] = 'renovar sesión en ' . gl_span((int) $ses['remaining_s']);
+                    if ($cls !== 'bad') {
+                        $cls = 'warn';
+                    }
+                }
+            } else {
+                $motivos[] = 'sesión vencida hace ' . gl_span(abs((int) $ses['remaining_s'])) . ': renueva en pc01';
+                $cls = 'bad';
             }
         }
         if ($ctx['id2'] !== 3) {
@@ -684,6 +727,21 @@ if (is_array($sellaSession)) {
     }
 }
 
+// Vigencia real de la sesión de pc01: 7 días desde exported_at (UTC).
+$sellaSessionInfo = null;
+if (is_array($sellaSession) && !empty($sellaSession['exported_at'])) {
+    $exportedTs = strtotime((string) $sellaSession['exported_at']);
+    if ($exportedTs !== false) {
+        $expiryTs = $exportedTs + 7 * 86400;
+        $sellaSessionInfo = [
+            'exported_ts' => $exportedTs,
+            'expiry_ts' => $expiryTs,
+            'age_s' => max(0, time() - $exportedTs),
+            'remaining_s' => $expiryTs - time(),
+        ];
+    }
+}
+
 // Inventario
 // Solo el generador que está en producción ahora. El resto queda en auditoría.
 const GL_PROD = ['parley.la_logros.php'];
@@ -736,13 +794,7 @@ $ctx = [
     'session_exists' => is_file($sellaSessionPath),
     'session_age' => is_file($sellaSessionPath) ? max(0, time() - (int) filemtime($sellaSessionPath)) : null,
     'session_count' => count($sellaSessionNames),
-    'session_export_age' => (static function () use ($sellaSession): ?int {
-        if (!is_array($sellaSession) || empty($sellaSession['exported_at'])) {
-            return null;
-        }
-        $ts = strtotime((string) $sellaSession['exported_at']);
-        return $ts !== false ? max(0, time() - $ts) : null;
-    })(),
+    'session_info' => $sellaSessionInfo,
     'readonly' => $sellaReadonly,
     'base' => $sellaBase,
     'byleague' => $sellaByLeague,
@@ -815,9 +867,9 @@ foreach ($items as $it) {
     $ultima = '—';
     if ($esOficial) {
         $ultima = $lastRunLabel . ' ' . $lastRunTime;
-    } elseif ($name === 'logros_sella_2027.php' && is_array($sellaSession)) {
-        $age = $ctx['session_export_age'] ?? null;
-        $ultima = $age !== null ? 'sesión ' . gl_age($age)['txt'] : 'sesión';
+    } elseif ($name === 'logros_sella_2027.php') {
+        $snapAge = $coberturaSella['age_s'] ?? null;
+        $ultima = $snapAge !== null ? 'corrida ' . gl_age((int) $snapAge)['txt'] : 'sin corrida';
     } else {
         $al = $alertas[$name] ?? null;
         if (is_array($al) && isset($al['age_s']) && $al['age_s'] !== null) {
@@ -896,13 +948,21 @@ foreach ($items as $it) {
         $no[] = 'Copia local en parseadores1 404';
     } elseif ($name === 'logros_sella_2027.php') {
         $si[] = 'Solo lectura';
-        $si[] = 'Sesión de pc01 cargada';
+        if ($sellaSessionInfo !== null && $sellaSessionInfo['remaining_s'] > 0) {
+            $si[] = 'Sesión activa: ' . gl_span($sellaSessionInfo['age_s'])
+                . ' · vence ' . gl_vet_from_utc($sellaSessionInfo['expiry_ts']) . ' VET';
+        } elseif ($sellaSessionInfo === null) {
+            $no[] = 'Sesión sin fecha de exportación: renueva en pc01';
+        }
         $si[] = 'old.sellatuparley.com responde JSON';
         $no[] = 'No crea juegos (id2=' . $id2 . ')';
-        if (isset($ctx['session_export_age']) && $ctx['session_export_age'] > 86400) {
-            $no[] = 'Sesión de ' . (int) floor($ctx['session_export_age'] / 86400) . ' d';
+        if ($sellaSessionInfo !== null && $sellaSessionInfo['remaining_s'] <= 0) {
+            $no[] = 'Sesión vencida: renueva en pc01';
+        } elseif ($sellaSessionInfo !== null && $sellaSessionInfo['remaining_s'] < 86400) {
+            $no[] = 'Renovar sesión: vence en ' . gl_span($sellaSessionInfo['remaining_s'])
+                . ' (' . gl_vet_from_utc($sellaSessionInfo['expiry_ts']) . ' VET)';
         }
-        $no[] = 'Auditoría manual';
+        $no[] = 'La ejecuta un timer, no la alerta de la BD';
         if ($coberturaSella['total'] > 0) {
             $no[] = (int) ($coberturaSella['total'] - $coberturaSella['ok']) . ' juegos en ligas que Parley no cubre';
         }
@@ -1187,6 +1247,8 @@ usort($ranking, static fn(array $a, array $b): int => [$b['nota'], $a['name']] <
         El volumen de 3 días solo se atribuye al generador en producción; la BD no guarda el origen por fila.
         Ventana en VET.
         FacilitoBet sportbook es una auditoría externa: “Juegos” son juegos auditados y “Actualiz. 3 d” no aplica.<br>
+        En Sella 2027, <b>Última</b> es la edad de la última corrida (snapshot), no la edad de la sesión;
+        la sesión de pc01 se muestra aparte con su vencimiento (7 días desde <code>exported_at</code>).<br>
         <b>Ya en sistema</b>: porcentaje de juegos del snapshot que ya existen en <code>p2juegos</code>, sin importar qué generador los creó.
         Se compara por par de equipos (±3 h) y por deporte; la hora de Sella (VET) se convierte a HST (−6 h).
         Un porcentaje bajo no es falla del script: puede significar que producción no ofrece esa liga o que aún no ha creado los juegos de hoy.
@@ -1268,7 +1330,19 @@ usort($ranking, static fn(array $a, array $b): int => [$b['nota'], $a['name']] <
                     <span class="pill pill-on">escritura</span>
                 <?php endif; ?>
                 · proxy <?= $sellaProxyOn ? '<span class="ok">activo</span> <span class="muted">' . gl_h($sellaProxyUrl) . '</span>' : '<span class="muted">desactivado</span>' ?>
-                · sesión <?= is_array($sellaSession) ? '<span class="ok">' . count($sellaSessionNames) . ' cookies</span>' : '<span class="warn">sin archivo</span>' ?>
+                <?php if (is_array($sellaSession)): ?>
+                    · sesión <span class="ok"><?= count($sellaSessionNames) ?> cookies</span>
+                    <?php if ($sellaSessionInfo !== null): ?>
+                        · exportada <?= gl_h(gl_vet_from_utc($sellaSessionInfo['exported_ts'], false)) ?>
+                        · vence
+                        <span class="<?= $sellaSessionInfo['remaining_s'] <= 0 ? 'bad' : ($sellaSessionInfo['remaining_s'] < 86400 ? 'warn' : 'ok') ?>"><?= gl_h(gl_vet_from_utc($sellaSessionInfo['expiry_ts'])) ?> VET</span>
+                        <span class="muted">(<?= gl_h($sellaSessionInfo['remaining_s'] > 0 ? 'en ' . gl_span($sellaSessionInfo['remaining_s']) : 'vencida hace ' . gl_span(abs($sellaSessionInfo['remaining_s']))) ?>)</span>
+                    <?php else: ?>
+                        · <span class="warn">sin fecha de exportación</span>
+                    <?php endif; ?>
+                <?php else: ?>
+                    · sesión <span class="warn">sin archivo</span>
+                <?php endif; ?>
                 · <a class="open" href="/logros/logros_sella_2027.php?diag=1" target="_blank" rel="noopener">diagnóstico</a>
                 <?php if ($sellaCfgError !== ''): ?> · <span class="bad"><?= gl_h($sellaCfgError) ?></span><?php endif; ?>
             </td>
