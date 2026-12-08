@@ -641,6 +641,8 @@ if (is_string($facAyerRaw) && $facAyerRaw !== '') {
             'ok' => (int) ($facAyerToday['covered'] ?? 0),
             'total' => (int) ($facAyerToday['total'] ?? 0),
             'pct' => (float) ($facAyerToday['pct'] ?? 0.0),
+            'parley_covered' => (int) ($facAyerJson['parley_covered'] ?? 0),
+            'parley_total' => (int) ($facAyerJson['parley_total'] ?? 0),
         ];
     }
 }
@@ -963,13 +965,25 @@ foreach ($items as $it) {
         $coberturaSrc = 'snapshot Sella';
         $juegos = (int) $coberturaSella['total'];
         $juegosTip = 'Snapshot de hoy: ' . number_format($juegos) . ' juegos.';
+        $sellaHoyOk = (int) ($coberturaSella['parley_covered'] ?? 0);
+        $sellaAyerOk = $sellaAyer !== null ? (int) ($sellaAyer['parley_covered'] ?? 0) : 0;
         $days = [
-            'hoy' => $coberturaSella,
-            'ayer' => $sellaAyer,
+            'hoy' => $creadorHoy > 0 ? [
+                'ok' => $sellaHoyOk,
+                'total' => $creadorHoy,
+                'pct' => $sellaHoyOk * 100 / $creadorHoy,
+            ] : null,
+            'ayer' => $creadorAyer > 0 && $sellaAyer !== null ? [
+                'ok' => $sellaAyerOk,
+                'total' => $creadorAyer,
+                'pct' => $sellaAyerOk * 100 / $creadorAyer,
+            ] : null,
         ];
-        $daysTip = 'Sella: hoy ' . number_format((int) $coberturaSella['ok']) . '/' . number_format((int) $coberturaSella['total'])
-            . ' · ayer ' . ($sellaAyer !== null
-                ? number_format((int) $sellaAyer['ok']) . '/' . number_format((int) $sellaAyer['total'])
+        $daysTip = 'Sella: hoy ' . number_format($sellaHoyOk) . '/' . number_format($creadorHoy)
+            . ' juegos de la BD (Sella tiene ' . number_format((int) $coberturaSella['total']) . ')'
+            . ' · ayer ' . ($sellaAyer !== null && $creadorAyer > 0
+                ? number_format($sellaAyerOk) . '/' . number_format($creadorAyer)
+                    . ' (Sella tenía ' . number_format((int) $sellaAyer['total']) . ')'
                 : 'sin datos (archivo diario desde hoy)');
         $partes = [];
         foreach ($coberturaSella['bySport'] as $dep => $val) {
@@ -1128,13 +1142,25 @@ $facCobertura = is_array($facilito) && $facTodayTotal > 0
     ? ['ok' => $facTodayCovered, 'total' => $facTodayTotal, 'pct' => $facTodayPct, 'bySport' => [], 'sinEquipo' => 0, 'source' => 'facilito', 'age_s' => $facAge]
     : null;
 $facCoberturaTxt = $facCobertura !== null ? number_format($facTodayPct, 1) . '%' : '—';
+$facHoyOk = (int) $facParleyCovered;
+$facAyerOk = $facAyer !== null ? (int) ($facAyer['parley_covered'] ?? 0) : 0;
 $facDays = [
-    'hoy' => $facCobertura,
-    'ayer' => $facAyer,
+    'hoy' => $creadorHoy > 0 && $facCobertura !== null ? [
+        'ok' => $facHoyOk,
+        'total' => $creadorHoy,
+        'pct' => $facHoyOk * 100 / $creadorHoy,
+    ] : null,
+    'ayer' => $creadorAyer > 0 && $facAyer !== null ? [
+        'ok' => $facAyerOk,
+        'total' => $creadorAyer,
+        'pct' => $facAyerOk * 100 / $creadorAyer,
+    ] : null,
 ];
-$facDaysTip = 'Facilito: hoy ' . number_format($facTodayCovered) . '/' . number_format($facTodayTotal)
-    . ' · ayer ' . ($facAyer !== null
-        ? number_format((int) $facAyer['ok']) . '/' . number_format((int) $facAyer['total'])
+$facDaysTip = 'Facilito: hoy ' . number_format($facHoyOk) . '/' . number_format($creadorHoy)
+    . ' juegos de la BD (Facilito tiene ' . number_format($facTodayTotal) . ')'
+    . ' · ayer ' . ($facAyer !== null && $creadorAyer > 0
+        ? number_format($facAyerOk) . '/' . number_format($creadorAyer)
+            . ' (Facilito tenía ' . number_format((int) $facAyer['total']) . ')'
         : 'sin datos (archivo diario desde hoy)');
 $facCoberturaTip = $facCobertura !== null
     ? $facDaysTip . ' · 3d ' . number_format($facCovered) . '/' . number_format($facTotal) . ' · Parley ' . number_format($facParleyCovered) . '/' . number_format($facParleyTotal) . ' · última corrida ' . ($facAge !== null ? gl_age($facAge)['txt'] : 'sin fecha')
@@ -1160,7 +1186,7 @@ $ranking[] = [
     'dictamen' => $facDictamen,
     'dictamen_cls' => $facDictamenCls,
     'si' => $facCobertura !== null
-        ? ['Fuente pública Altenar', 'Solo lectura', 'Hoy ' . number_format($facTodayCovered) . '/' . number_format($facTodayTotal), '3d ' . number_format($facCovered) . '/' . number_format($facTotal), 'Parley ' . number_format($facParleyCovered) . '/' . number_format($facParleyTotal)]
+        ? ['Fuente pública Altenar', 'Solo lectura', 'Hoy ' . number_format($facParleyCovered) . '/' . number_format($creadorHoy) . ' en BD · Facilito ' . number_format($facTodayTotal), '3d ' . number_format($facCovered) . '/' . number_format($facTotal), 'Parley ' . number_format($facParleyCovered) . '/' . number_format($facParleyTotal)]
         : ['Fuente externa en parseadores2'],
     'no' => $facCobertura !== null
         ? ['No crea juegos', 'No escribe en p7histolg', 'Días futuros pendientes en Parley']
@@ -1303,7 +1329,7 @@ usort($ranking, static fn(array $a, array $b): int => [$b['nota'], $a['name']] <
     <table class="rank">
         <tr>
             <th>#</th><th>Generador</th><th>Modo</th><th>Nota</th>
-            <th class="num">Actualiz. 3 d</th><th class="num">Juegos</th><th class="num" title="Hoy y ayer: juegos ya creados / juegos que tiene la página. Producción usa p2juegos por día VET.">Ya en sistema</th><th class="num">Cada</th>
+            <th class="num">Actualiz. 3 d</th><th class="num">Juegos</th><th class="num" title="Hoy y ayer: juegos de la BD del día que también están en esta página / total de juegos de la BD de ese día.">Ya en sistema</th><th class="num">Cada</th>
             <th>Última</th><th>Salud</th><th>Dictamen</th><th>Por qué usarlo</th><th>Por qué no</th>
         </tr>
         <?php foreach ($ranking as $i => $r): ?>
@@ -1367,9 +1393,9 @@ usort($ranking, static fn(array $a, array $b): int => [$b['nota'], $a['name']] <
         FacilitoBet sportbook es una auditoría externa: “Juegos” son juegos auditados y “Actualiz. 3 d” no aplica.<br>
         En Sella 2027, <b>Última</b> es la edad de la última corrida (snapshot), no la edad de la sesión;
         la sesión de pc01 se muestra aparte con su vencimiento (7 días desde <code>exported_at</code>).<br>
-        <b>Ya en sistema</b>: por día, juegos ya creados / juegos que tiene la página. Muestra <b>Hoy</b> y <b>Ayer</b> (días VET).
-        Producción usa <code>p2juegos</code> por fecha; Sella y Facilito guardan un archivo diario desde hoy, por eso <b>Ayer</b> mostrará datos a partir de mañana.<br>
-        <b>Juegos</b> es el total de la página de hoy (producción, Facilito o snapshot Sella); <b>Actualiz. 3 d</b> sigue midiendo la ventana de 3 días.<br>
+        <b>Ya en sistema</b>: de los juegos de la BD de ese día, cuántos también están en esta página / total de juegos de la BD. El denominador es el mismo en todas las filas: el total de la BD de ese día. Muestra <b>Hoy</b> y <b>Ayer</b> (días VET).
+        Sella y Facilito guardan un archivo diario desde hoy, por eso <b>Ayer</b> mostrará datos a partir de mañana.<br>
+        <b>Juegos</b> es el total propio de cada página (producción, Facilito o snapshot Sella); <b>Actualiz. 3 d</b> sigue midiendo la ventana de 3 días.<br>
         Se compara por par de equipos (±3 h) y por deporte; la hora de Sella (VET) se convierte a HST (−6 h).
         Un porcentaje bajo no es falla del script: puede significar que producción no ofrece esa liga o que aún no ha creado los juegos de hoy.
     </div>
