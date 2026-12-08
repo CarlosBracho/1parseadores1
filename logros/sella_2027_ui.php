@@ -86,6 +86,49 @@ function sella27_write_snapshot(array $games, int $leagues, int $errors, string 
     if (@file_put_contents($tmp, $json) !== false) {
         @rename($tmp, $path);
         @chmod($path, 0644);
+
+        // Archivo diario: permite comparar "ayer" en el panel de parseadores1.
+        $vetDate = gmdate('Y-m-d', time() - 4 * 3600);
+        $archive = __DIR__ . '/sella_2027_games-' . $vetDate . '.json';
+        $archiveGames = [];
+        if (is_file($archive)) {
+            $prev = json_decode((string) @file_get_contents($archive), true);
+            if (is_array($prev) && is_array($prev['games'] ?? null)) {
+                $archiveGames = $prev['games'];
+            }
+        }
+        // Une las corridas del día: los juegos que ya empezaron no se pierden al final del día.
+        $seen = [];
+        $merged = [];
+        foreach (array_merge($archiveGames, $games) as $g) {
+            if (!is_array($g)) {
+                continue;
+            }
+            $key = implode('|', [
+                (string) ($g['deporte'] ?? ''),
+                (string) ($g['liga'] ?? ''),
+                (string) ($g['equipo1'] ?? ''),
+                (string) ($g['equipo2'] ?? ''),
+                (string) ($g['time'] ?? ''),
+            ]);
+            if (isset($seen[$key])) {
+                continue;
+            }
+            $seen[$key] = true;
+            $merged[] = $g;
+        }
+        $archiveData = $data;
+        $archiveData['games'] = $merged;
+        $archiveJson = json_encode($archiveData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        if (is_string($archiveJson) && @file_put_contents($archive, $archiveJson) !== false) {
+            @chmod($archive, 0644);
+        }
+        $limit = gmdate('Y-m-d', time() - 4 * 3600 - 7 * 86400);
+        foreach (glob(__DIR__ . '/sella_2027_games-*.json') ?: [] as $old) {
+            if (preg_match('/sella_2027_games-(\d{4}-\d{2}-\d{2})\.json$/', $old, $m) && $m[1] < $limit) {
+                @unlink($old);
+            }
+        }
     }
 }
 

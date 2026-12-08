@@ -164,6 +164,26 @@ function gl_snapshot_best(string $localSnap, string $remoteUrl): array
  */
 function gl_cobertura_sella(callable $qa, string $localSnap, string $remoteUrl): array
 {
+    $best = gl_snapshot_best($localSnap, $remoteUrl);
+    if (!is_array($best['snap'])) {
+        return gl_cobertura_sella_snap($qa, [], 'sin datos', null);
+    }
+    return gl_cobertura_sella_snap(
+        $qa,
+        $best['snap'],
+        (string) $best['source'],
+        $best['age_s'] !== null ? (int) $best['age_s'] : null
+    );
+}
+
+/**
+ * Cobertura de un snapshot de Sella ya cargado (sirve para el snapshot de hoy y el archivo de ayer).
+ *
+ * @param array<string,mixed> $snap
+ * @return array{ok:int, total:int, pct:float, bySport:array<string, array{ok:int, total:int}>, sinEquipo:int, ia:int, parley_total:int, parley_covered:int, source:string, age_s:?int}
+ */
+function gl_cobertura_sella_snap(callable $qa, array $snap, string $source, ?int $age): array
+{
     $empty = [
         'ok' => 0,
         'total' => 0,
@@ -177,14 +197,7 @@ function gl_cobertura_sella(callable $qa, string $localSnap, string $remoteUrl):
         'age_s' => null,
     ];
 
-    $best = gl_snapshot_best($localSnap, $remoteUrl);
-    $snap = $best['snap'];
-    if (!is_array($snap)) {
-        return $empty;
-    }
-    $source = (string) $best['source'];
-    $age = $best['age_s'] !== null ? (int) $best['age_s'] : null;
-    $games = array_values(array_filter($snap['games'], 'is_array'));
+    $games = array_values(array_filter($snap['games'] ?? [], 'is_array'));
     if ($games === []) {
         return $empty;
     }
