@@ -1053,6 +1053,7 @@ foreach ($items as $it) {
             $no[] = 'Sesión sin fecha de exportación: renueva en pc01';
         }
         $si[] = 'old.sellatuparley.com responde JSON';
+        $si[] = 'Fútbol y hockey prioritarios habilitados';
         $no[] = 'No crea juegos (id2=' . $id2 . ')';
         if ($sellaSessionInfo !== null && $sellaSessionInfo['remaining_s'] <= 0) {
             $no[] = 'Sesión vencida: renueva en pc01';
@@ -1062,7 +1063,7 @@ foreach ($items as $it) {
         }
         $no[] = 'La ejecuta un timer, no la alerta de la BD';
         if ($coberturaSella['total'] > 0) {
-            $no[] = (int) ($coberturaSella['total'] - $coberturaSella['ok']) . ' juegos en ligas que Parley no cubre';
+            $no[] = (int) ($coberturaSella['total'] - $coberturaSella['ok']) . ' juegos del snapshot no están en la BD';
         }
     } elseif (str_contains(strtolower($name), 'sella')) {
         $no[] = 'byleague eliminada';
@@ -1156,12 +1157,15 @@ $facDays = [
         'pct' => $facAyerOk * 100 / $creadorAyer,
     ] : null,
 ];
+$facCovBuilt = (int) ($facilito['built_at'] ?? 0);
+$facCovAge = $facCovBuilt > 0 ? max(0, time() - $facCovBuilt) : null;
 $facDaysTip = 'Facilito: hoy ' . number_format($facHoyOk) . '/' . number_format($creadorHoy)
     . ' juegos de la BD (Facilito tiene ' . number_format($facTodayTotal) . ')'
     . ' · ayer ' . ($facAyer !== null && $creadorAyer > 0
         ? number_format($facAyerOk) . '/' . number_format($creadorAyer)
             . ' (Facilito tenía ' . number_format((int) $facAyer['total']) . ')'
-        : 'sin datos (archivo diario desde hoy)');
+        : 'sin datos (archivo diario desde hoy)')
+    . ($facCovAge !== null ? ' · cobertura ' . gl_age($facCovAge)['txt'] : '');
 $facCoberturaTip = $facCobertura !== null
     ? $facDaysTip . ' · 3d ' . number_format($facCovered) . '/' . number_format($facTotal) . ' · Parley ' . number_format($facParleyCovered) . '/' . number_format($facParleyTotal) . ' · última corrida ' . ($facAge !== null ? gl_age($facAge)['txt'] : 'sin fecha')
     : 'Sin datos de cobertura de FacilitoBet.';

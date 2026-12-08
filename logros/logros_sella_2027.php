@@ -668,20 +668,42 @@ $query_Recordset1 =  sprintf(
 
 $ARRAY=explode('*',$row_Recordset1['parseo_sella']);
 
+// Ligas de fútbol (2) y hockey (5) que sí existen en la BD y antes se saltaban.
+$sella27_extra = [
+    '/371/UEFA CHAMPIONS LEAGUE/',
+    '/238/UEFA EUROPA LEAGUE/',
+    '/2412/UEFA EUROPA CONFERENCE LEAGUE /',
+    '/252/INGLATERRA CHAMPIONSHIP/',
+    '/61/ITALIA SERIE B/',
+    '/26/COLOMBIA PRIMERA A/',
+    '/2372/IRLANDA DEL NORTE PREMIERSHIP/',
+    '/389/INGLAT NACIONAL NORTE/',
+    '/390/INGLAT NACIONAL SUR/',
+    '/2402/LIGA DE CAMPEONES AFC/',
+    '/7/NHL USA/',
+    '/680/AHL USA/',
+    '/648/CANADA OHL/',
+    '/683/CANADA WHL/',
+    '/963/CANADA QUEBEC JUNIOR/',
+    '/558/RUSIA KHL/',
+];
+
 foreach ($ARRAY as $link){
 
 	$link2=explode('-',$link);
-if($link2[0]<>'' && $link2[0]==0 OR $link2[0]==4 OR $link2[0]==1){
-	
-	
-	$link=$link2[1]; $deporte=$link2[0]; $fecha=$inicio;
+	$linkPath=(string) ($link2[1] ?? '');
+	if (isset($link2[2])) {
+		$linkPath = $link2[1].'-'.$link2[2];
+	}
+	$link3 = str_replace('%20', ' ', $linkPath);
+	$pref = trim((string) ($link2[0] ?? ''));
+	$extra = in_array($link3, $sella27_extra, true);
+if(($pref !== '' && in_array($pref, ['0','1','4'], true)) || $extra){
+	if ($linkPath === '' || $linkPath[0] !== '/') {
+		continue;
+	}
+	$link=$linkPath; $deporte=(int) $pref; $fecha=$inicio;
 	$FechaTxt = fechaactualbd();
-	if(isset($link2[2])){
-		$link=$link2[1].'-'.$link2[2];
-	   }
-	
-$link3=$link;
-$link3 = str_replace('%20', ' ', $link);
 //echo $link3;
 
 $sella27_cfg_prod = sella27_cfg();
@@ -767,6 +789,9 @@ $sella27_games[] = [
 
 
 
+$ml1=$ml2=$altalogro=$bajalogro=$empate=$runline1=$runline2=$ml15=$ml25=$altalogro5=$bajalogro5=$empate5=$SI=$NO=$AP1=$AP2=$HCE1=$HCE2=$Srunline1=$Srunline2='';
+$altafactor=$bajafactor=$runline1factor=$runline2factor=$runline15factor=$runline25factor=$altafactor5=$bajafactor5=$HCE1factor=$HCE2factor='';
+$deportenom='';
 if($deporte==0){///BEISBOL LOGROS
 	$deportenom='beisbol';
 	$ml1=$Parseo['odds']['FT']['1']['odd']; $ml2=$Parseo['odds']['FT']['2']['odd'];
