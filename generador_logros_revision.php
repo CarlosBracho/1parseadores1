@@ -879,14 +879,23 @@ foreach ($items as $it) {
 
     $cobertura = null;
     $coberturaTxt = '—';
+    $coberturaSrc = '';
     $coberturaTip = 'No aplica: no hay snapshot de juegos de esta fuente.';
     if ($name === 'parley.la_logros.php') {
-        $cobertura = ['ok' => 1, 'total' => 1, 'pct' => 100.0, 'bySport' => [], 'sinEquipo' => 0, 'source' => 'p2juegos', 'age_s' => 0];
-        $coberturaTxt = '100%';
-        $coberturaTip = 'Este generador es el que crea los juegos en p2juegos.';
+        $creados = max(0, $p2hoy);
+        if ($creados > 0) {
+            $cobertura = ['ok' => $creados, 'total' => $creados, 'pct' => 100.0, 'bySport' => [], 'sinEquipo' => 0, 'source' => 'p2juegos', 'age_s' => 0];
+            $coberturaTxt = '100%';
+            $coberturaSrc = 'producción';
+            $coberturaTip = 'Producción es el creador: ' . number_format($creados) . '/' . number_format($creados)
+                . ' juegos de p2juegos de hoy, todos creados.';
+        } else {
+            $coberturaTip = 'Producción no tiene juegos creados hoy en p2juegos.';
+        }
     } elseif ($name === 'logros_sella_2027.php' && $coberturaSella['total'] > 0) {
         $cobertura = $coberturaSella;
         $coberturaTxt = number_format((float) $coberturaSella['pct'], 1) . '%';
+        $coberturaSrc = 'snapshot Sella';
         $partes = [];
         foreach ($coberturaSella['bySport'] as $dep => $val) {
             $partes[] = $dep . ' ' . (int) $val['ok'] . '/' . (int) $val['total'];
@@ -996,6 +1005,7 @@ foreach ($items as $it) {
         'juegos' => $juegos,
         'cobertura' => $cobertura,
         'cobertura_txt' => $coberturaTxt,
+        'cobertura_src' => $coberturaSrc,
         'cobertura_tip' => $coberturaTip,
         'cada' => $cada,
         'ultima' => $ultima,
@@ -1054,6 +1064,7 @@ $ranking[] = [
     'juegos_tip' => 'Hoy: ' . number_format($facTodayTotal) . ' · 3 días: ' . number_format($facTotal) . ' juegos auditados (no salen de p7histolg)',
     'cobertura' => $facCobertura,
     'cobertura_txt' => $facCoberturaTxt,
+    'cobertura_src' => 'hoy Facilito',
     'cobertura_tip' => $facCoberturaTip,
     'cada' => 15.0,
     'ultima' => $facAge !== null ? gl_age($facAge)['txt'] : 'sin datos',
@@ -1204,7 +1215,7 @@ usort($ranking, static fn(array $a, array $b): int => [$b['nota'], $a['name']] <
     <table class="rank">
         <tr>
             <th>#</th><th>Generador</th><th>Modo</th><th>Nota</th>
-            <th class="num">Actualiz. 3 d</th><th class="num">Juegos</th><th class="num">Ya en sistema</th><th class="num">Cada</th>
+            <th class="num">Actualiz. 3 d</th><th class="num">Juegos</th><th class="num" title="Juegos ya creados / juegos que tiene la página. En producción: p2juegos de hoy.">Ya en sistema</th><th class="num">Cada</th>
             <th>Última</th><th>Salud</th><th>Dictamen</th><th>Por qué usarlo</th><th>Por qué no</th>
         </tr>
         <?php foreach ($ranking as $i => $r): ?>
@@ -1223,9 +1234,9 @@ usort($ranking, static fn(array $a, array $b): int => [$b['nota'], $a['name']] <
                     <?php if (is_array($r['cobertura'])): ?>
                         <?php $pct = (float) $r['cobertura']['pct']; ?>
                         <div class="<?= $pct >= 80 ? 'ok' : ($pct >= 40 ? 'warn' : 'bad') ?>" title="<?= gl_h($r['cobertura_tip']) ?>">
-                            <b><?= gl_h($r['cobertura_txt']) ?></b>
+                            <b><?= number_format((int) $r['cobertura']['ok']) ?>/<?= number_format((int) $r['cobertura']['total']) ?></b>
                             <div class="muted" style="font-size:10px">
-                                <?= $r['cobertura']['source'] === 'p2juegos' ? 'crea los juegos' : (int) $r['cobertura']['ok'] . '/' . (int) $r['cobertura']['total'] ?>
+                                <?= gl_h($r['cobertura_txt']) ?><?php if (($r['cobertura_src'] ?? '') !== ''): ?> · <?= gl_h($r['cobertura_src']) ?><?php endif; ?>
                             </div>
                         </div>
                     <?php else: ?>
@@ -1249,7 +1260,7 @@ usort($ranking, static fn(array $a, array $b): int => [$b['nota'], $a['name']] <
         FacilitoBet sportbook es una auditoría externa: “Juegos” son juegos auditados y “Actualiz. 3 d” no aplica.<br>
         En Sella 2027, <b>Última</b> es la edad de la última corrida (snapshot), no la edad de la sesión;
         la sesión de pc01 se muestra aparte con su vencimiento (7 días desde <code>exported_at</code>).<br>
-        <b>Ya en sistema</b>: porcentaje de juegos del snapshot que ya existen en <code>p2juegos</code>, sin importar qué generador los creó.
+        <b>Ya en sistema</b>: juegos ya creados / juegos que tiene la página. En producción se usa <code>p2juegos</code> de hoy (todos creados); el porcentaje va debajo.
         Se compara por par de equipos (±3 h) y por deporte; la hora de Sella (VET) se convierte a HST (−6 h).
         Un porcentaje bajo no es falla del script: puede significar que producción no ofrece esa liga o que aún no ha creado los juegos de hoy.
     </div>
