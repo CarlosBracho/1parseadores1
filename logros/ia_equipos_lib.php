@@ -208,7 +208,7 @@ function gl_snapshot_best(string $localSnap, string $remoteUrl): array
 /**
  * Cobertura de los juegos de Sella que ya existen en p2juegos.
  *
- * @return array{ok:int, total:int, pct:float, bySport:array<string, array{ok:int, total:int}>, sinEquipo:int, ia:int, parley_total:int, parley_covered:int, source:string, age_s:?int}
+ * @return array{ok:int, total:int, pct:float, bySport:array<string, array{ok:int, total:int}>, sinEquipo:int, ia:int, parley_total:int, parley_covered:int, source:string, age_s:?int, matched_ids:list<int>}
  */
 function gl_cobertura_sella(callable $qa, string $localSnap, string $remoteUrl): array
 {
@@ -228,7 +228,7 @@ function gl_cobertura_sella(callable $qa, string $localSnap, string $remoteUrl):
  * Cobertura de un snapshot de Sella ya cargado (sirve para el snapshot de hoy y el archivo de ayer).
  *
  * @param array<string,mixed> $snap
- * @return array{ok:int, total:int, pct:float, bySport:array<string, array{ok:int, total:int}>, sinEquipo:int, ia:int, parley_total:int, parley_covered:int, source:string, age_s:?int}
+ * @return array{ok:int, total:int, pct:float, bySport:array<string, array{ok:int, total:int}>, sinEquipo:int, ia:int, parley_total:int, parley_covered:int, source:string, age_s:?int, matched_ids:list<int>}
  */
 function gl_cobertura_sella_snap(callable $qa, array $snap, string $source, ?int $age): array
 {
@@ -243,6 +243,7 @@ function gl_cobertura_sella_snap(callable $qa, array $snap, string $source, ?int
         'parley_covered' => 0,
         'source' => 'sin datos',
         'age_s' => null,
+        'matched_ids' => [],
     ];
 
     $games = array_values(array_filter($snap['games'] ?? [], 'is_array'));
@@ -362,6 +363,7 @@ function gl_cobertura_sella_snap(callable $qa, array $snap, string $source, ?int
         'parley_covered' => count($p2Matched),
         'source' => $source,
         'age_s' => $age,
+        'matched_ids' => array_values(array_map('intval', array_keys($p2Matched))),
     ];
 }
 

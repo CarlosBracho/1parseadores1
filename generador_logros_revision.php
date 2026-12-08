@@ -594,17 +594,63 @@ $vetBase = strtotime($todayVet . ' 00:00:00 UTC') ?: time();
 $vetYesterdayStart = gmdate('Y-m-d H:i:s', $vetBase - 86400 - 6 * 3600);
 $vetTodayStart = gmdate('Y-m-d H:i:s', $vetBase - 6 * 3600);
 $vetTomorrowStart = gmdate('Y-m-d H:i:s', $vetBase + 86400 - 6 * 3600);
-$creadorRow = $q("/* Origen: generador_logros_revision.php / p2juegos por dia VET */ SELECT
-    SUM(CASE WHEN iniciodtp2 >= '$vetYesterdayStart' AND iniciodtp2 < '$vetTodayStart' THEN 1 ELSE 0 END) AS ayer,
-    SUM(CASE WHEN iniciodtp2 >= '$vetTodayStart' AND iniciodtp2 < '$vetTomorrowStart' THEN 1 ELSE 0 END) AS hoy
+$creadorGames = $qa("/* Origen: generador_logros_revision.php / p2juegos lista dia VET */ SELECT
+    j.Id_p2juegosp2, j.idequipo1p2, j.idequipo2p2, j.iniciodtp2, j.competicionp2, j.deportep2,
+    e1.nomequipop1 AS t1, e2.nomequipop1 AS t2
+    FROM p2juegos j
+    LEFT JOIN p1equipos e1 ON e1.Id_p1equiposp1 = j.idequipo1p2
+    LEFT JOIN p1equipos e2 ON e2.Id_p1equiposp1 = j.idequipo2p2
+    WHERE j.iniciodtp2 >= '$vetTodayStart' AND j.iniciodtp2 < '$vetTomorrowStart'
+    ORDER BY j.iniciodtp2");
+$creadorAyer = (int) ($q("/* Origen: generador_logros_revision.php / p2juegos ayer VET */ SELECT COUNT(*) AS n
     FROM p2juegos
-    WHERE iniciodtp2 >= '$vetYesterdayStart' AND iniciodtp2 < '$vetTomorrowStart'");
-$creadorAyer = (int) ($creadorRow['ayer'] ?? 0);
-$creadorHoy = (int) ($creadorRow['hoy'] ?? 0);
+    WHERE iniciodtp2 >= '$vetYesterdayStart' AND iniciodtp2 < '$vetTodayStart'")['n'] ?? 0);
+$creadorHoy = count($creadorGames);
 $creadorDias = [
     'hoy' => $creadorHoy > 0 ? ['ok' => $creadorHoy, 'total' => $creadorHoy, 'pct' => 100.0] : null,
     'ayer' => $creadorAyer > 0 ? ['ok' => $creadorAyer, 'total' => $creadorAyer, 'pct' => 100.0] : null,
 ];
+
+// Juegos de la BD que no están en cada página (para el modal de la columna).
+$sellaMatchedSet = [];
+foreach ((array) ($coberturaSella['matched_ids'] ?? []) as $mid) {
+    $sellaMatchedSet[(int) $mid] = true;
+}
+$facMatchedSet = is_array($facilito['parley_matched'] ?? null) ? [] : null;
+if ($facMatchedSet !== null) {
+    foreach ($facilito['parley_matched'] as $mid) {
+        $facMatchedSet[(int) $mid] = true;
+    }
+}
+$missingSella = [];
+$missingFacilito = $facMatchedSet === null ? null : [];
+foreach ($creadorGames as $g) {
+    $gid = (int) ($g['Id_p2juegosp2'] ?? 0);
+    $ts = strtotime((string) ($g['iniciodtp2'] ?? '') . ' UTC');
+    $sportRaw = strtolower((string) ($g['deportep2'] ?? ''));
+    $sport = match ($sportRaw) {
+        'futbol' => 'Fútbol',
+        'baloncesto' => 'Baloncesto',
+        'beisbol' => 'Béisbol',
+        'hockey' => 'Hockey',
+        'futbol americano' => 'Fútbol Americano',
+        'tenis' => 'Tenis',
+        default => (string) ($g['deportep2'] ?? ''),
+    };
+    $item = [
+        'time' => $ts !== false ? gmdate('H:i', $ts + 6 * 3600) : '',
+        'sport' => $sport,
+        'league' => (string) ($g['competicionp2'] ?? ''),
+        't1' => (string) ($g['t1'] ?? '?'),
+        't2' => (string) ($g['t2'] ?? '?'),
+    ];
+    if (!isset($sellaMatchedSet[$gid])) {
+        $missingSella[] = $item;
+    }
+    if ($missingFacilito !== null && !isset($facMatchedSet[$gid])) {
+        $missingFacilito[] = $item;
+    }
+}
 
 // Archivos diarios de ayer (Sella y Facilito). Se empiezan a guardar hoy.
 $archivoCtx = stream_context_create(['http' => ['timeout' => 3, 'ignore_errors' => true]]);
@@ -923,6 +969,7 @@ foreach ($items as $it) {
     $juegosTip = '';
     $days = null;
     $daysTip = '';
+    $missing = null;
     $cada = $esOficial && $avgRecent !== null ? $avgRecent / 60 : null;
 
     $ultima = '—';
@@ -947,6 +994,7 @@ foreach ($items as $it) {
         $ayer = is_array($creadorDias['ayer'] ?? null) ? (int) $creadorDias['ayer']['total'] : 0;
         $juegos = $creados > 0 ? $creados : null;
         $days = $creadorDias;
+        $missing = [];
         $daysTip = 'Producción: hoy ' . number_format($creados) . '/' . number_format($creados)
             . ' · ayer ' . ($ayer > 0 ? number_format($ayer) . '/' . number_format($ayer) : 'sin juegos')
             . ' (p2juegos por día VET).';
@@ -979,6 +1027,7 @@ foreach ($items as $it) {
                 'pct' => $sellaAyerOk * 100 / $creadorAyer,
             ] : null,
         ];
+        $missing = $missingSella;
         $daysTip = 'Sella: hoy ' . number_format($sellaHoyOk) . '/' . number_format($creadorHoy)
             . ' juegos de la BD (Sella tiene ' . number_format((int) $coberturaSella['total']) . ')'
             . ' · ayer ' . ($sellaAyer !== null && $creadorAyer > 0
@@ -1100,6 +1149,7 @@ foreach ($items as $it) {
         'cobertura_tip' => $coberturaTip,
         'days' => $days,
         'days_tip' => $daysTip,
+        'missing' => $missing,
         'cada' => $cada,
         'ultima' => $ultima,
         'salud' => $salud,
@@ -1184,6 +1234,7 @@ $ranking[] = [
     'cobertura_tip' => $facCoberturaTip,
     'days' => $facDays,
     'days_tip' => $facDaysTip,
+    'missing' => $missingFacilito,
     'cada' => 15.0,
     'ultima' => $facAge !== null ? gl_age($facAge)['txt'] : 'sin datos',
     'salud' => $facHealth,
@@ -1275,6 +1326,18 @@ usort($ranking, static fn(array $a, array $b): int => [$b['nota'], $a['name']] <
     .ia-cand b { color: #e6edf7; }
     .ia-result table { margin-top: 8px; }
     .ia-result pre { background: #0a1120; border: 1px solid #1c2a42; padding: 8px; border-radius: 6px; font-size: 10px; overflow: auto; }
+    .cov-open { display:block; width:100%; margin:0; padding:0; border:0; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+    .cov-open:hover b { text-decoration:underline; }
+    .cov-open:focus-visible { outline:1px solid #60a5fa; outline-offset:2px; border-radius:4px; }
+    .modal[hidden] { display:none; }
+    .modal { position:fixed; inset:0; z-index:9999; display:flex; align-items:center; justify-content:center; padding:18px; background:rgba(2,6,23,.78); }
+    .modal-box { width:min(920px,100%); max-height:82vh; display:flex; flex-direction:column; background:#111a2b; border:1px solid #2a3b57; border-radius:12px; box-shadow:0 20px 60px rgba(0,0,0,.45); }
+    .modal-head { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 14px; border-bottom:1px solid #1f2d45; }
+    .modal-body { padding:12px 14px; overflow:auto; }
+    .modal-body table { width:100%; border-collapse:collapse; }
+    .modal-body th, .modal-body td { padding:6px 8px; border-bottom:1px solid #1b2940; text-align:left; font-size:12px; }
+    .modal-body th { color:#8ba0bd; font-weight:600; }
+    .modal-close { padding:0 4px; border:0; background:none; color:#e6edf7; font-size:22px; line-height:1; cursor:pointer; }
 </style>
 </head>
 <body>
@@ -1352,21 +1415,41 @@ usort($ranking, static fn(array $a, array $b): int => [$b['nota'], $a['name']] <
                     <?php if (is_array($r['days'] ?? null)): ?>
                         <?php
                         $hoyCov = is_array($r['days']['hoy'] ?? null) ? $r['days']['hoy'] : null;
+                        $ayerCov = is_array($r['days']['ayer'] ?? null) ? $r['days']['ayer'] : null;
                         $pct = $hoyCov !== null ? (float) $hoyCov['pct'] : 0.0;
                         $tip = (string) (($r['days_tip'] ?? '') !== '' ? $r['days_tip'] : $r['cobertura_tip']);
+                        $missingCount = is_array($r['missing'] ?? null) ? count($r['missing']) : null;
+                        $hoyTotal = $hoyCov !== null ? (int) $hoyCov['total'] : 0;
+                        $covTitle = ($r['page_name'] ?? $r['name']) . ' · Hoy · faltan '
+                            . ($missingCount === null ? '?' : $missingCount) . ' de ' . number_format($hoyTotal);
+                        $covMissing = is_array($r['missing'] ?? null)
+                            ? json_encode($r['missing'], JSON_UNESCAPED_UNICODE)
+                            : 'null';
+                        if (!is_string($covMissing)) {
+                            $covMissing = 'null';
+                        }
                         ?>
                         <div class="<?= $pct >= 80 ? 'ok' : ($pct >= 40 ? 'warn' : 'bad') ?>" title="<?= gl_h($tip) ?>">
-                            <?php foreach (['hoy' => 'Hoy', 'ayer' => 'Ayer'] as $dk => $dl): $d = $r['days'][$dk] ?? null; ?>
-                                <div>
-                                    <span class="muted"><?= $dl ?></span>
-                                    <?php if (is_array($d) && (int) $d['total'] > 0): ?>
-                                        <b><?= number_format((int) $d['ok']) ?>/<?= number_format((int) $d['total']) ?></b>
-                                        <span class="muted" style="font-size:10px"><?= number_format((float) $d['pct'], 1) ?>%</span>
-                                    <?php else: ?>
-                                        <span class="muted">—</span>
-                                    <?php endif; ?>
-                                </div>
-                            <?php endforeach; ?>
+                            <button type="button" class="cov-open" title="Ver los juegos que faltan"
+                                data-cov-title="<?= gl_h($covTitle) ?>"
+                                data-cov-missing="<?= gl_h($covMissing) ?>">
+                                <span class="muted">Hoy</span>
+                                <?php if (is_array($hoyCov) && (int) $hoyCov['total'] > 0): ?>
+                                    <b><?= number_format((int) $hoyCov['ok']) ?>/<?= number_format((int) $hoyCov['total']) ?></b>
+                                    <span class="muted" style="font-size:10px"><?= number_format((float) $hoyCov['pct'], 1) ?>%</span>
+                                <?php else: ?>
+                                    <span class="muted">—</span>
+                                <?php endif; ?>
+                            </button>
+                            <div>
+                                <span class="muted">Ayer</span>
+                                <?php if (is_array($ayerCov) && (int) $ayerCov['total'] > 0): ?>
+                                    <b><?= number_format((int) $ayerCov['ok']) ?>/<?= number_format((int) $ayerCov['total']) ?></b>
+                                    <span class="muted" style="font-size:10px"><?= number_format((float) $ayerCov['pct'], 1) ?>%</span>
+                                <?php else: ?>
+                                    <span class="muted">—</span>
+                                <?php endif; ?>
+                            </div>
                         </div>
                     <?php elseif (is_array($r['cobertura'])): ?>
                         <?php $pct = (float) $r['cobertura']['pct']; ?>
@@ -1900,6 +1983,56 @@ usort($ranking, static fn(array $a, array $b): int => [$b['nota'], $a['name']] <
             Array.prototype.slice.call(document.querySelectorAll('input[name="ia-sel"]')).forEach(function (c) { c.checked = false; });
         });
     }
+})();
+</script>
+<div id="cov-modal" class="modal" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="cov-modal-title">
+        <div class="modal-head">
+            <b id="cov-modal-title"></b>
+            <button type="button" class="modal-close" id="cov-modal-close" aria-label="Cerrar">&times;</button>
+        </div>
+        <div class="modal-body" id="cov-modal-body"></div>
+    </div>
+</div>
+<script>
+(function () {
+    var modal = document.getElementById('cov-modal');
+    if (!modal) return;
+    var title = document.getElementById('cov-modal-title');
+    var body = document.getElementById('cov-modal-body');
+    var closeBtn = document.getElementById('cov-modal-close');
+    function esc(s) {
+        return String(s).replace(/[&<>"']/g, function (c) {
+            return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c];
+        });
+    }
+    function close() { modal.hidden = true; }
+    function open(btn) {
+        var raw = btn.getAttribute('data-cov-missing');
+        var data = null;
+        try { data = raw ? JSON.parse(raw) : null; } catch (e) { data = null; }
+        title.textContent = btn.getAttribute('data-cov-title') || 'Juegos que faltan';
+        if (data === null) {
+            body.innerHTML = '<p class="muted">Sin detalle de esta cobertura.</p>';
+        } else if (!data.length) {
+            body.innerHTML = '<p class="muted">No falta ninguno.</p>';
+        } else {
+            var rows = data.map(function (g) {
+                return '<tr><td>' + esc(g.time) + '</td><td>' + esc(g.sport) + '</td><td>' + esc(g.league)
+                    + '</td><td><b>' + esc(g.t1) + '</b> vs <b>' + esc(g.t2) + '</b></td></tr>';
+            }).join('');
+            body.innerHTML = '<div class="scroll"><table><thead><tr><th>Hora VET</th><th>Deporte</th><th>Liga</th><th>Partido</th></tr></thead><tbody>'
+                + rows + '</tbody></table></div>';
+        }
+        modal.hidden = false;
+    }
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest ? e.target.closest('.cov-open') : null;
+        if (btn) open(btn);
+    });
+    if (closeBtn) closeBtn.addEventListener('click', close);
+    modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !modal.hidden) close(); });
 })();
 </script>
 </body>
