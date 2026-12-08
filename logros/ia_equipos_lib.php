@@ -41,7 +41,7 @@ function gl_norm_equipo(?string $s): string
  */
 function gl_equipos_alias(callable $qa): array
 {
-    $teams = ['all' => [], 'ia' => []];
+    $teams = ['all' => [], 'ia' => [], 'ids' => ['all' => []]];
     $rows = $qa("/* Origen: ia_equipos_lib.php / alias de equipos */ SELECT Id_p1equiposp1, nomequipop1, deportep1, array_sella, nomsella FROM p1equipos");
     foreach ($rows as $row) {
         $id = (int) ($row['Id_p1equiposp1'] ?? 0);
@@ -67,6 +67,8 @@ function gl_equipos_alias(callable $qa): array
         foreach ($aliases as $n => $tid) {
             $teams[$sport][$n] = $tid;
             $teams['all'][$n] = $tid;
+            $teams['ids'][$sport][$n][] = $tid;
+            $teams['ids']['all'][$n][] = $tid;
         }
     }
 
@@ -77,6 +79,8 @@ function gl_equipos_alias(callable $qa): array
         $id = (int) ($row['id_p1equipo'] ?? 0);
         if ($n !== '' && $id > 0) {
             $teams['ia'][$sport][$n] = $id;
+            $teams['ids'][$sport][$n][] = $id;
+            $teams['ids']['all'][$n][] = $id;
         }
     }
 
@@ -117,6 +121,50 @@ function gl_buscar_equipo(string $name, string $sport, array $teams): array
         return [(int) $teams['all'][$n], 'exacto-global'];
     }
     return [0, 'sin mapeo'];
+}
+
+/**
+ * IDs candidatos para un nombre: incluye duplicados y variantes difusas.
+ * Sirve para no perder juegos cuando p1equipos tiene dos IDs para el mismo equipo.
+ *
+ * @param array<string, array<string, mixed>> $teams
+ * @return list<int>
+ */
+function gl_buscar_equipo_candidatos(string $name, string $sport, array $teams, float $minPct = 60.0, int $limit = 8): array
+{
+    $n = gl_norm_equipo($name);
+    if ($n === '') {
+        return [];
+    }
+    $ids = [];
+    foreach ([$sport, 'all'] as $sp) {
+        foreach (($teams['ids'][$sp][$n] ?? []) as $id) {
+            $id = (int) $id;
+            if ($id > 0) {
+                $ids[$id] = 100.0;
+            }
+        }
+    }
+    if (isset($teams['ia'][$sport][$n])) {
+        $id = (int) $teams['ia'][$sport][$n];
+        if ($id > 0) {
+            $ids[$id] = 100.0;
+        }
+    }
+    foreach (($teams['ids'][$sport] ?? []) as $alias => $list) {
+        similar_text($n, (string) $alias, $pct);
+        if ($pct < $minPct) {
+            continue;
+        }
+        foreach ($list as $id) {
+            $id = (int) $id;
+            if ($id > 0 && (!isset($ids[$id]) || $pct > $ids[$id])) {
+                $ids[$id] = $pct;
+            }
+        }
+    }
+    arsort($ids);
+    return array_slice(array_keys($ids), 0, $limit);
 }
 
 /**
@@ -251,24 +299,54 @@ function gl_cobertura_sella_snap(callable $qa, array $snap, string $source, ?int
         if ($m1 === 'ia' || $m2 === 'ia') {
             $ia++;
         }
-        if ($id1 <= 0 || $id2 <= 0) {
-            $sinEquipo++;
-            continue;
-        }
         $ts = strtotime((string) ($game['time'] ?? '') . ' UTC');
-        if ($ts === false) {
-            continue;
-        }
-        $ts -= 6 * 3600; // VET -> HST
-        foreach ($byPair[$id1 . '|' . $id2] ?? [] as $row) {
-            if (abs($row['t'] - $ts) <= 3 * 3600) {
-                $ok++;
-                $bySport[$label]['ok']++;
-                if ((int) $row['id'] > 0) {
-                    $p2Matched[(int) $row['id']] = true;
+        $matched = false;
+        $c1 = [];
+        $c2 = [];
+        if ($ts !== false) {
+            $ts -= 6 * 3600; // VET -> HST
+            if ($id1 > 0 && $id2 > 0) {
+                foreach ($byPair[$id1 . '|' . $id2] ?? [] as $row) {
+                    if (abs($row['t'] - $ts) <= 3 * 3600) {
+                        $matched = true;
+                        if ((int) $row['id'] > 0) {
+                            $p2Matched[(int) $row['id']] = true;
+                        }
+                        break;
+                    }
                 }
-                break;
             }
+            if (!$matched) {
+                // Segunda pasada: p1equipos puede tener dos IDs para el mismo equipo.
+                $c1 = gl_buscar_equipo_candidatos((string) ($game['equipo1'] ?? ''), $sport, $teams, 60.0);
+                $c2 = gl_buscar_equipo_candidatos((string) ($game['equipo2'] ?? ''), $sport, $teams, 60.0);
+                if ($c1 === [] && $id1 > 0) {
+                    $c1 = [$id1];
+                }
+                if ($c2 === [] && $id2 > 0) {
+                    $c2 = [$id2];
+                }
+                foreach ($c1 as $a) {
+                    foreach ($c2 as $b) {
+                        foreach ($byPair[$a . '|' . $b] ?? [] as $row) {
+                            if (abs($row['t'] - $ts) <= 3 * 3600) {
+                                $matched = true;
+                                if ((int) $row['id'] > 0) {
+                                    $p2Matched[(int) $row['id']] = true;
+                                }
+                                break 3;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (($id1 <= 0 && $c1 === []) || ($id2 <= 0 && $c2 === [])) {
+            $sinEquipo++;
+        }
+        if ($matched) {
+            $ok++;
+            $bySport[$label]['ok']++;
         }
     }
 
