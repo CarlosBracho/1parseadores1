@@ -758,8 +758,8 @@ $id2 = isset($opciones[2]) ? (int) $opciones[2]['Swicht'] : -1;
 $linksCount = isset($opciones[3]) ? (int) ($opciones[3]['links_len'] ?? 0) : 0;
 $label1 = match ($id1) { 0 => 'Parley.la', 1 => 'MARADEPORTES', default => '—' };
 $label2 = match ($id2) { 1 => 'MARADEPORTES', 2 => 'Parley.la', 3 => 'SELLATUPARLEY', default => '—' };
-$generadorOficial = match ($id1) { 0 => 'parley.la_logros.php', 1 => 'logrosmaradeportes.php', default => '' };
-$creadorOficial = match ($id2) { 1 => 'logrosmaradeportes.php', 2 => 'parley.la_logros.php', 3 => 'logros_sella.php', default => '' };
+$generadorOficial = match ($id1) { 0 => 'parley.la_logros.php', 1 => 'logrosmaradeportes.php (archivado)', default => '' };
+$creadorOficial = match ($id2) { 1 => 'logrosmaradeportes.php (archivado)', 2 => 'parley.la_logros.php', 3 => 'logros_sella.php (archivado)', default => '' };
 
 $lastAge = gl_age(isset($lastDelivered['age_s']) ? (int) $lastDelivered['age_s'] : null);
 $dataOk = isset($lastDelivered['age_s']) && (int) $lastDelivered['age_s'] <= 600;
@@ -849,7 +849,7 @@ if (is_array($sellaSession) && !empty($sellaSession['exported_at'])) {
 // Inventario
 // Solo el generador que está en producción ahora. El resto queda en auditoría.
 const GL_PROD = ['parley.la_logros.php'];
-const GL_REVIEW = ['logros_sella_2027.php', 'parley.la_logros2.php', 'wuao.site.php', 'wuao.site nba mobile .php'];
+const GL_REVIEW = ['logros_sella_2027.php'];
 $items = [];
 foreach ((array) glob(__DIR__ . '/logros/*.php') as $path) {
     if (!is_file($path)) {
@@ -858,6 +858,10 @@ foreach ((array) glob(__DIR__ . '/logros/*.php') as $path) {
     $name = basename($path);
     $lower = strtolower($name);
     if (str_contains($lower, 'config') || str_contains($lower, 'cookie') || str_contains($lower, 'session')) {
+        continue;
+    }
+    // Lista blanca: solo producción Parley y la auditoría Sella 2027.
+    if (!in_array($lower, ['parley.la_logros.php', 'logros_sella_2027.php'], true)) {
         continue;
     }
     $size = (int) @filesize($path);
