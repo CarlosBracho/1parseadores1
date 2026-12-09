@@ -785,6 +785,8 @@ $sella27_games[] = [
     'equipo2' => (string) $equipo2,
     'time' => (string) ($Parseo['time'] ?? ''),
     'odds' => $Parseo['odds']['FT'] ?? [],
+    // Cuotas completas tal como llegan (FT + HT) para el historial.
+    'odds_full' => is_array($Parseo['odds'] ?? null) ? $Parseo['odds'] : [],
 ];
 
 

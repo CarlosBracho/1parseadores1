@@ -123,11 +123,126 @@ function sella27_write_snapshot(array $games, int $leagues, int $errors, string 
         if (is_string($archiveJson) && @file_put_contents($archive, $archiveJson) !== false) {
             @chmod($archive, 0644);
         }
-        $limit = gmdate('Y-m-d', time() - 4 * 3600 - 7 * 86400);
+        $limit = gmdate('Y-m-d', time() - 4 * 3600 - 14 * 86400);
         foreach (glob(__DIR__ . '/sella_2027_games-*.json') ?: [] as $old) {
             if (preg_match('/sella_2027_games-(\d{4}-\d{2}-\d{2})\.json$/', $old, $m) && $m[1] < $limit) {
                 @unlink($old);
             }
+        }
+
+        // Historial append-only de cuotas FT/HT: guarda cada cambio sin borrar los anteriores.
+        sella27_write_odds_history($games);
+    }
+}
+
+/** @param list<array<string,mixed>> $games */
+function sella27_write_odds_history(array $games): void
+{
+    $vetDate = gmdate('Y-m-d', time() - 4 * 3600);
+    $historyPath = __DIR__ . '/sella_2027_odds-' . $vetDate . '.jsonl';
+    $latestPath = __DIR__ . '/sella_2027_odds_latest-' . $vetDate . '.json';
+    $latest = [];
+    if (is_file($latestPath)) {
+        $prev = json_decode((string) @file_get_contents($latestPath), true);
+        if (is_array($prev)) {
+            $latest = $prev;
+        }
+    }
+
+    $nowUtc = gmdate('Y-m-d\TH:i:s\Z');
+    $nowVet = gmdate('Y-m-d H:i:s', time() - 4 * 3600);
+    $lines = [];
+    foreach ($games as $g) {
+        if (!is_array($g)) {
+            continue;
+        }
+        $gameKey = implode('|', [
+            (string) ($g['deporte'] ?? ''),
+            (string) ($g['liga'] ?? ''),
+            (string) ($g['equipo1'] ?? ''),
+            (string) ($g['equipo2'] ?? ''),
+            (string) ($g['time'] ?? ''),
+        ]);
+        $odds = $g['odds_full'] ?? null;
+        if (!is_array($odds)) {
+            $odds = ['FT' => is_array($g['odds'] ?? null) ? $g['odds'] : []];
+        }
+        $periods = (isset($odds['FT']) || isset($odds['HT']))
+            ? [
+                'FT' => is_array($odds['FT'] ?? null) ? $odds['FT'] : [],
+                'HT' => is_array($odds['HT'] ?? null) ? $odds['HT'] : [],
+            ]
+            : ['FT' => $odds];
+
+        foreach ($periods as $period => $markets) {
+            if (!is_array($markets)) {
+                continue;
+            }
+            foreach ($markets as $market => $val) {
+                if (!is_array($val)) {
+                    continue;
+                }
+                $odd = $val['odd'] ?? '';
+                $oddA = $val['odd_a'] ?? '';
+                $factor = $val['factor'] ?? '';
+                $outcome = $val['outcome_id'] ?? '';
+                if ((string) $odd === '' && (string) $oddA === '' && (string) $factor === '') {
+                    continue;
+                }
+                $sig = (string) $odd . '|' . (string) $oddA . '|' . (string) $factor . '|' . (string) $outcome;
+                $mapKey = sha1($gameKey) . '|' . $period . '|' . (string) $market;
+                if (isset($latest[$mapKey]) && $latest[$mapKey] === $sig) {
+                    continue;
+                }
+                $latest[$mapKey] = $sig;
+                $line = json_encode([
+                    'ts' => $nowUtc,
+                    'ts_vet' => $nowVet,
+                    'deporte' => (string) ($g['deporte'] ?? ''),
+                    'deporte_nombre' => (string) ($g['deporte_nombre'] ?? ''),
+                    'liga' => (string) ($g['liga'] ?? ''),
+                    'equipo1' => (string) ($g['equipo1'] ?? ''),
+                    'equipo2' => (string) ($g['equipo2'] ?? ''),
+                    'time' => (string) ($g['time'] ?? ''),
+                    'period' => (string) $period,
+                    'market' => (string) $market,
+                    'odd' => $odd,
+                    'odd_a' => $oddA,
+                    'factor' => $factor,
+                    'outcome_id' => $outcome,
+                ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                if (is_string($line)) {
+                    $lines[] = $line;
+                }
+            }
+        }
+    }
+
+    if ($lines !== []) {
+        $payload = implode("\n", $lines) . "\n";
+        if (@file_put_contents($historyPath, $payload, FILE_APPEND | LOCK_EX) !== false) {
+            @chmod($historyPath, 0644);
+        }
+    }
+
+    $latestJson = json_encode($latest, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    if (is_string($latestJson)) {
+        $tmp = $latestPath . '.tmp';
+        if (@file_put_contents($tmp, $latestJson) !== false && @rename($tmp, $latestPath)) {
+            @chmod($latestPath, 0644);
+        } else {
+            @unlink($tmp);
+        }
+    }
+
+    $limit = gmdate('Y-m-d', time() - 4 * 3600 - 14 * 86400);
+    $oldFiles = array_merge(
+        glob(__DIR__ . '/sella_2027_odds-*.jsonl') ?: [],
+        glob(__DIR__ . '/sella_2027_odds_latest-*.json') ?: []
+    );
+    foreach ($oldFiles as $old) {
+        if (preg_match('/sella_2027_odds(?:_latest)?-(\d{4}-\d{2}-\d{2})\.(?:jsonl|json)$/', $old, $m) && $m[1] < $limit) {
+            @unlink($old);
         }
     }
 }
@@ -219,6 +334,20 @@ function sella27_panel(): void
     }
     $logLines = array_slice($logLines, -300);
 
+    // Historial append-only de cuotas FT/HT del día (últimos 500 cambios).
+    $oddsHistory = [];
+    $oddsHistoryPath = __DIR__ . '/sella_2027_odds-' . gmdate('Y-m-d', time() - 4 * 3600) . '.jsonl';
+    if (is_file($oddsHistoryPath)) {
+        $histLines = @file($oddsHistoryPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [];
+        foreach (array_slice($histLines, -500) as $line) {
+            $j = json_decode($line, true);
+            if (is_array($j)) {
+                $oddsHistory[] = $j;
+            }
+        }
+        $oddsHistory = array_reverse($oddsHistory);
+    }
+
     $totalGames = count($games);
     $sportsCount = count($bySport);
     $firstTab = 'log';
@@ -309,6 +438,7 @@ function sella27_panel(): void
             </button>
         <?php endforeach; ?>
         <button type="button" class="tab-btn <?= $firstTab === 'log' ? 'active' : '' ?>" data-tab="log">Log (7 días) (<?= count($logLines) ?>)</button>
+        <button type="button" class="tab-btn <?= $firstTab === 'odds' ? 'active' : '' ?>" data-tab="odds">Cuotas FT/HT (<?= count($oddsHistory) ?>)</button>
     </div>
 
     <?php if ($bySport === []): ?>
@@ -357,6 +487,32 @@ function sella27_panel(): void
     <div class="tab-panel" id="tab-log" <?= $firstTab === 'log' ? '' : 'hidden' ?>>
         <div class="note">Se conservan los últimos <b>7 días</b>. Aquí se muestran las últimas 300 líneas.</div>
         <pre><?= sella27_h(implode("\n", $logLines)) ?></pre>
+    </div>
+
+    <div class="tab-panel" id="tab-odds" hidden>
+        <div class="note">Últimos 500 cambios de cuotas <b>FT/HT</b> del día. Se guarda el valor nuevo sin borrar los anteriores.</div>
+        <div class="scroll">
+        <table>
+            <tr>
+                <th>Hora VET</th><th>Periodo</th><th>Mercado</th><th>Juego</th>
+                <th>Hora juego</th><th class="num">Cuota</th><th class="num">Decimal</th>
+            </tr>
+            <?php if ($oddsHistory === []): ?>
+                <tr><td colspan="7" class="muted">Sin cambios de cuotas guardados todavía.</td></tr>
+            <?php endif; ?>
+            <?php foreach ($oddsHistory as $h): ?>
+                <tr>
+                    <td class="muted"><?= sella27_h((string) ($h['ts_vet'] ?? '')) ?></td>
+                    <td><?= sella27_h((string) ($h['period'] ?? '')) ?></td>
+                    <td><?= sella27_h((string) ($h['market'] ?? '')) ?></td>
+                    <td><b><?= sella27_h((string) ($h['equipo1'] ?? '')) ?></b> vs <b><?= sella27_h((string) ($h['equipo2'] ?? '')) ?></b></td>
+                    <td class="muted"><?= sella27_h((string) ($h['time'] ?? '')) ?></td>
+                    <td class="num"><?= sella27_h((string) ($h['odd'] ?? '')) ?></td>
+                    <td class="num"><?= sella27_h((string) ($h['odd_a'] ?? '')) ?></td>
+                </tr>
+            <?php endforeach; ?>
+        </table>
+        </div>
     </div>
 </div>
 <script>
