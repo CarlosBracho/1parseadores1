@@ -52,8 +52,16 @@ function ca_file(string $name): string
 
 function ca_log(string $msg): void
 {
+    $file = ca_file('chat_auto.log');
     $line = '[' . gmdate('Y-m-d H:i:s') . ' UTC] ' . $msg . "\n";
-    @file_put_contents(ca_file('chat_auto.log'), $line, FILE_APPEND | LOCK_EX);
+    @file_put_contents($file, $line, FILE_APPEND | LOCK_EX);
+    $size = @filesize($file);
+    if ($size !== false && $size > 262144) {
+        $lines = @file($file, FILE_IGNORE_NEW_LINES);
+        if (is_array($lines)) {
+            @file_put_contents($file, implode("\n", array_slice($lines, -200)) . "\n", LOCK_EX);
+        }
+    }
 }
 
 function ca_state(): array
@@ -134,6 +142,9 @@ function ca_db(): mysqli
     global $conexionbanca;
     if (!$conexionbanca instanceof mysqli) {
         throw new RuntimeException('BD no disponible');
+    }
+    if (!@$conexionbanca->ping()) {
+        throw new RuntimeException('BD desconectada');
     }
     $conexionbanca->set_charset('utf8mb4');
     return $conexionbanca;
@@ -571,11 +582,17 @@ function ca_mensajes(?int $limit = null, int $desdeId = 0): array
     }
     if ($desdeId > 0) {
         $st = $db->prepare($sql);
+        if ($st === false) {
+            throw new RuntimeException('BD prepare: ' . $db->error);
+        }
         $st->bind_param('i', $desdeId);
         $st->execute();
         $res = $st->get_result();
     } else {
         $res = $db->query($sql);
+        if ($res === false) {
+            throw new RuntimeException('BD query: ' . $db->error);
+        }
     }
     $out = [];
     while ($r = $res->fetch_assoc()) {
@@ -679,7 +696,13 @@ switch ($mode) {
             try {
                 ca_once($enviar);
             } catch (Throwable $e) {
-                ca_log('ERROR ciclo: ' . $e->getMessage());
+                $msg = $e->getMessage();
+                ca_log('ERROR ciclo: ' . $msg);
+                if (str_contains($msg, 'desconectada') || str_contains($msg, 'prepare')
+                    || str_contains($msg, 'gone away') || str_contains($msg, 'query')) {
+                    ca_log('Reiniciando proceso para reconectar');
+                    exit(1);
+                }
             }
             sleep(CA_POLL_SECONDS);
         }
